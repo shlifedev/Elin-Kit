@@ -30,7 +30,7 @@ The payload contains `ElinDevTools.dll`, `package.xml`, `preview.jpg`, `USAGE.md
 
 ## Steam Workshop
 
-Work on `dev` and merge a pull request into `main`. Each push to `main` triggers **Publish to Steam Workshop** on a GitHub-hosted Windows runner. It downloads the Windows version of Elin from Steam (app `2135150`), builds from the merged commit, runs the package API checks and updates the configured item with the contents of `dist/ElinDevTools/`, its thumbnail and the commit SHA as the change note. The workflow preserves the existing title, tags, description and visibility. Local builds and pushes to `dev` do not publish.
+Work on `dev` and merge a pull request into `main`. Each push to `main` triggers **Publish to Steam Workshop** on a GitHub-hosted Windows runner. It downloads the Windows version of Elin from Steam (app `2135150`), builds from the merged commit, runs the package API checks and updates the configured item with the contents of `dist/ElinDevTools/` and the commit SHA as the change note. The workflow preserves the existing Workshop thumbnail, title, tags, description and visibility. Update the listing thumbnail through Elin when it changes. Local builds and pushes to `dev` do not publish.
 
 ### One-time setup
 
