@@ -26,13 +26,34 @@ From the repository root, run `pwsh scripts/Pack.ps1`. It builds the current sou
 | Workshop content folder | `dist/ElinDevTools/` |
 | Manual-install ZIP | `scripts/out/ElinDevTools-<package version>-for-<game version>.zip` |
 
-The payload contains `ElinDevTools.dll`, `package.xml`, `preview.jpg`, `USAGE.md` and `flag-icons-LICENSE.txt`. Translations and flag images are embedded in the DLL. When adding a shipped file, update the source in `package/` and the file list in `scripts/Pack.ps1`. To repackage a verified binary, pass `-Dll <path>`. Manual installation uses the extracted `ElinDevTools` folder under the game's `Package/` directory.
+The payload contains `ElinDevTools.dll`, `package.xml`, `preview.jpg`, `USAGE.md` and `flag-icons-LICENSE.txt`. Translations and flag images are embedded in the DLL. When adding a shipped file, update the source in `package/` and `Get-WorkshopPackageFiles` in `scripts/Common.ps1`. To repackage a verified binary, pass `-Dll <path>`. Manual installation uses the extracted `ElinDevTools` folder under the game's `Package/` directory.
 
 ## Steam Workshop
 
-A future uploader can use `dist/ElinDevTools/` as its content folder and its `preview.jpg` as the preview after packing succeeds. The current scripts prepare local files.
+Work on `dev` and merge a pull request into `main`. Each push to `main` triggers **Publish to Steam Workshop** on a GitHub-hosted Windows runner. It downloads the Windows version of Elin from Steam (app `2135150`), builds from the merged commit, runs the package API checks and updates the configured item with the contents of `dist/ElinDevTools/`, its thumbnail and the commit SHA as the change note. The workflow preserves the existing title, tags, description and visibility. Local builds and pushes to `dev` do not publish.
 
-For the in-game uploader, place the finished package under `Package/`, open the mod list on the title screen, select the local mod and choose **Publish**. The uploader takes the entire mod directory. Before publishing, check its contents for local configuration and review the title, author, description and visibility in `package/package.xml`. The package ID is `ElinKit`. Publishing through the game with the same account and package ID updates the existing entry.
+### One-time setup
+
+1. Use a Steam account that owns Elin and the Workshop item. If the item already exists, copy its numeric ID from its Steam Community URL (`?id=…`). For a new item, use Elin’s **Publish** menu once so the game records the `ElinKit` package ID as a Workshop tag. Place the clean, verified package under the game's `Package/` directory, review its contents, title, author, description and visibility, and accept the Steam Workshop agreement. You can use a private or unlisted item to test the first update.
+2. Install Valve's Windows SteamCMD in a separate directory outside the repository. From that directory, run `.\steamcmd.exe +login YOUR_STEAM_LOGIN`. Enter the password and Steam Guard code at the Steam prompt, type `info`, then `quit`. Verify that `.\steamcmd.exe +login YOUR_STEAM_LOGIN +quit` succeeds without prompting again. Use the resulting SteamCMD `config/config.vdf` for the secret below.
+3. In GitHub **Settings → Environments → steam-workshop**, configure the following values. The environment allows deployment from the `main` branch.
+
+| Type | Name | Value |
+|---|---|---|
+| Environment variable | `WORKSHOP_ITEM_ID` | Existing item's numeric ID. Elin's app ID is already set in the workflow. |
+| Environment variable | `STEAM_USERNAME` | Account login name used by SteamCMD |
+| Environment secret | `STEAM_CONFIG_VDF_BASE64` | Base64 of the authenticated SteamCMD `config/config.vdf` |
+
+From the SteamCMD directory, the GitHub CLI can set the secret directly without printing it or creating a second copy on disk:
+
+```powershell
+[Convert]::ToBase64String([IO.File]::ReadAllBytes((Resolve-Path 'config/config.vdf').Path)) |
+    gh secret set STEAM_CONFIG_VDF_BASE64 --repo shlifedev/Elin-Kit --env steam-workshop
+```
+
+The config contains a login token. Keep it out of Git, build artifacts and support messages. If Steam expires or revokes the session, repeat the login and replace the secret. A run that starts before setup is complete reports which settings to configure. After setup, use **Actions → Publish to Steam Workshop → Run workflow → main** to retry the current commit. The upload step checks that the commit is still the tip of `main`.
+
+Valve documents `workshop_build_item` for **testing**. Confirm the end-to-end update on the intended item and verify the installed mod from a subscription before relying on this unattended publishing route. [Workshop upload behavior](https://partner.steamgames.com/doc/features/workshop/implementation#SteamCmd) · [SteamCMD authentication for CI](https://partner.steamgames.com/doc/sdk/uploading#using_steampipe_in_a_ci_environment)
 
 ## Versioning
 

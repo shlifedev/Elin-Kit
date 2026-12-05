@@ -3,6 +3,8 @@
 
 function Get-RepoRoot { Split-Path $PSScriptRoot }
 
+function Get-WorkshopPackageFiles { 'package.xml', 'preview.jpg', 'USAGE.md', 'flag-icons-LICENSE.txt' }
+
 # Finds the Elin install. Order: explicit argument, ELIN_ROOT, elin.local.json, Steam libraries.
 function Get-ElinRoot([string]$GameRoot) {
     $candidates = [System.Collections.Generic.List[string]]::new()
