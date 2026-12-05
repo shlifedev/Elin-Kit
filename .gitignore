@@ -3,9 +3,10 @@ out/
 dist/
 # this PC's game location override
 elin.local.json
-# local key reservations and temporary workshop artwork
+# local key reservations
 /package/reserved-keys.txt
-/assets/workshop-logos/
+# local scratch work
+/work/
 # editor and OS noise
 .vs/
 *.user
