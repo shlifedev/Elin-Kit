@@ -26,7 +26,7 @@ try {
     & "$PSScriptRoot/ApiCheck.ps1" -GameRoot $game -Dll $binary
     if ($LASTEXITCODE) { throw 'Compatibility check failed. Packaging stopped.' }
 
-    foreach ($name in 'package.xml', 'preview.jpg', 'USAGE.md', 'flag-icons-LICENSE.txt') {
+    foreach ($name in Get-WorkshopPackageFiles) {
         Copy-Item -LiteralPath (Join-Path $repo "package/$name") -Destination $payload
     }
     $modVersion = ([xml](Get-Content -LiteralPath "$payload/package.xml" -Raw)).Meta.version

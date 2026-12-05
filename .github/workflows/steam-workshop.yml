@@ -1,0 +1,76 @@
+name: Publish to Steam Workshop
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: steam-workshop-main
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: windows-latest
+    environment: steam-workshop
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      STEAM_USERNAME: ${{ vars.STEAM_USERNAME }}
+      WORKSHOP_ITEM_ID: ${{ vars.WORKSHOP_ITEM_ID }}
+
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: Prepare SteamCMD and install Elin
+        env:
+          STEAM_CONFIG_VDF_BASE64: ${{ secrets.STEAM_CONFIG_VDF_BASE64 }}
+        run: |
+          if ($env:STEAM_USERNAME -notmatch '^[A-Za-z0-9][A-Za-z0-9_.@-]*$' -or
+              $env:WORKSHOP_ITEM_ID -notmatch '^[1-9][0-9]*$' -or
+              [string]::IsNullOrWhiteSpace($env:STEAM_CONFIG_VDF_BASE64)) {
+              throw 'Configure STEAM_USERNAME, WORKSHOP_ITEM_ID and STEAM_CONFIG_VDF_BASE64 in the steam-workshop environment. See scripts/docs/release.md.'
+          }
+          $steam = Join-Path $env:RUNNER_TEMP 'steamcmd'
+          $archive = Join-Path $env:RUNNER_TEMP 'steamcmd.zip'
+          Invoke-WebRequest 'https://steamcdn-a.akamaihd.net/client/installer/steamcmd.zip' -OutFile $archive
+          Expand-Archive -LiteralPath $archive -DestinationPath $steam
+          Set-Location -LiteralPath $steam
+          & .\steamcmd.exe +quit
+          # The Windows bootstrapper can return 7 after replacing itself.
+          if ($LASTEXITCODE -eq 7) { & .\steamcmd.exe +quit }
+          if ($LASTEXITCODE) { throw "SteamCMD initialization failed ($LASTEXITCODE)." }
+          New-Item -ItemType Directory -Force config | Out-Null
+          [IO.File]::WriteAllBytes((Join-Path $steam 'config/config.vdf'), [Convert]::FromBase64String($env:STEAM_CONFIG_VDF_BASE64))
+          Remove-Item Env:STEAM_CONFIG_VDF_BASE64
+          $game = Join-Path $env:RUNNER_TEMP 'Elin'
+          & .\steamcmd.exe +@ShutdownOnFailedCommand 1 +@NoPromptForPassword 1 +force_install_dir $game +login $env:STEAM_USERNAME +app_update 2135150 validate +quit | Out-Null
+          if ($LASTEXITCODE -or !(Test-Path -LiteralPath "$game/Elin_Data/Managed/Elin.dll") -or !(Test-Path -LiteralPath "$game/BepInEx/core/Mono.Cecil.dll")) {
+              throw 'Elin installation failed. Check the SteamCMD session and the account license for Elin.'
+          }
+
+      - name: Build and check the Workshop package
+        run: ./scripts/Pack.ps1 -GameRoot (Join-Path $env:RUNNER_TEMP 'Elin')
+
+      - name: Update the Workshop item
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $head = gh api "repos/$env:GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha
+          if ($LASTEXITCODE -or $head -ne $env:GITHUB_SHA) { throw 'Only the current main commit can be published.' }
+          ./scripts/PublishWorkshop.ps1 -SteamCmd (Join-Path $env:RUNNER_TEMP 'steamcmd/steamcmd.exe') -Account $env:STEAM_USERNAME -ItemId $env:WORKSHOP_ITEM_ID -Revision $env:GITHUB_SHA
+          "Updated [Workshop item $env:WORKSHOP_ITEM_ID](https://steamcommunity.com/sharedfiles/filedetails/?id=$env:WORKSHOP_ITEM_ID) from commit $env:GITHUB_SHA." >> $env:GITHUB_STEP_SUMMARY
+
+      - name: Remove the cached Steam login
+        if: always()
+        run: |
+          $config = Join-Path $env:RUNNER_TEMP 'steamcmd/config/config.vdf'
+          if (Test-Path -LiteralPath $config) { Remove-Item -LiteralPath $config -Force }
