@@ -11,8 +11,8 @@ if ($PreviewOnly) {
     Copy-Item -LiteralPath (Join-Path $repo 'package/preview.jpg') -Destination (Join-Path $target 'preview.jpg') -Force
     return
 }
-if (!$Dll) { $Dll = Join-Path $repo 'out/ElinDevTools.dll' }
-if (!(Test-Path -LiteralPath $Dll)) { throw "빌드 결과가 없습니다: $Dll  (먼저 tools/Build.ps1)" }
+if (!$Dll) { $Dll = Join-Path $repo 'scripts/out/ElinDevTools.dll' }
+if (!(Test-Path -LiteralPath $Dll)) { throw "빌드 결과가 없습니다: $Dll  (먼저 scripts/Build.ps1)" }
 New-Item -ItemType Directory -Force $target | Out-Null
 $dest = Join-Path $target 'ElinDevTools.dll'
 $running = [bool](Get-Process -Name Elin -ErrorAction SilentlyContinue)

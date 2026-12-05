@@ -1,5 +1,5 @@
 {
-  "about": "게임 코드에 '이름 문자열'로 연결되는 지점 목록입니다. 컴파일러가 잡아 주지 못하므로 tools/ApiCheck.ps1이 이 목록으로 검사합니다. 소스에서 Harmony 대상이나 리플렉션 이름을 추가·변경하면 여기도 함께 고치세요. params는 Harmony가 이름으로 묶는 매개변수, unique는 이름만으로 메서드를 찾기 때문에 오버로드가 생기면 안 되는 대상입니다.",
+  "about": "게임 코드에 '이름 문자열'로 연결되는 지점 목록입니다. 컴파일러가 잡아 주지 못하므로 scripts/ApiCheck.ps1이 이 목록으로 검사합니다. 소스에서 Harmony 대상이나 리플렉션 이름을 추가·변경하면 여기도 함께 고치세요. params는 Harmony가 이름으로 묶는 매개변수, unique는 이름만으로 메서드를 찾기 때문에 오버로드가 생기면 안 되는 대상입니다.",
   "entries": [
     { "assembly": "Plugins.UI", "type": "UIContextMenuManager", "member": "Create", "kind": "method", "unique": true, "params": ["menuName"], "usedIn": "src/Input.cs AddSystemMenuEntry", "why": "ESC 시스템 메뉴 첫 줄에 Elin Kit 등록" },
     { "assembly": "Elin", "type": "ContentConfigInput", "member": "OnInstantiate", "kind": "method", "unique": true, "usedIn": "src/Input.cs AddInputSetting", "why": "입력 설정의 메뉴 단축키 목록 확장" },
@@ -27,9 +27,9 @@
     { "assembly": "Plugins.BaseCore", "type": "CorePath", "member": "Temp", "kind": "property", "usedIn": "src/SandboxGuard.cs ResolveSharedTemp (get_Temp)", "why": "UI 임시 폴더 격리" },
     { "assembly": "Plugins.BaseCore", "type": "IO", "member": "TempPath", "kind": "property", "usedIn": "src/SandboxGuard.cs ResolveExportTemp (get_TempPath)", "why": "내보내기 임시 폴더 격리" },
     { "assembly": "Elin", "type": "Core", "member": "SaveElinIni", "kind": "method", "unique": true, "usedIn": "src/SandboxGuard.cs AllowGlobalWrite", "why": "복제본 사용 중 elin.ini 쓰기 차단" },
-    { "assembly": "Elin", "type": "Steam", "member": "GetAchievement", "kind": "method", "unique": true, "usedIn": "src/SandboxGuard.cs AllowGlobalWrite, qa/Fixture.cs", "why": "복제본에서 도전과제 차단" },
-    { "assembly": "Elin", "type": "Steam", "member": "ResetAchievement", "kind": "method", "unique": true, "usedIn": "src/SandboxGuard.cs AllowGlobalWrite, qa/Fixture.cs", "why": "복제본에서 도전과제 차단" },
-    { "assembly": "Elin", "type": "Steam", "member": "ResetAllAchievement", "kind": "method", "unique": true, "usedIn": "src/SandboxGuard.cs AllowGlobalWrite, qa/Fixture.cs", "why": "복제본에서 도전과제 차단" },
+    { "assembly": "Elin", "type": "Steam", "member": "GetAchievement", "kind": "method", "unique": true, "usedIn": "src/SandboxGuard.cs AllowGlobalWrite, scripts/qa/Fixture.cs", "why": "복제본에서 도전과제 차단" },
+    { "assembly": "Elin", "type": "Steam", "member": "ResetAchievement", "kind": "method", "unique": true, "usedIn": "src/SandboxGuard.cs AllowGlobalWrite, scripts/qa/Fixture.cs", "why": "복제본에서 도전과제 차단" },
+    { "assembly": "Elin", "type": "Steam", "member": "ResetAllAchievement", "kind": "method", "unique": true, "usedIn": "src/SandboxGuard.cs AllowGlobalWrite, scripts/qa/Fixture.cs", "why": "복제본에서 도전과제 차단" },
     { "assembly": "Elin", "type": "CoreConfig", "member": "Save", "kind": "method", "unique": true, "usedIn": "src/SandboxGuard.cs AllowGlobalWrite", "why": "복제본 사용 중 환경설정 저장 차단" },
     { "assembly": "Elin", "type": "Net", "member": "SendChat", "kind": "method", "unique": true, "usedIn": "src/SandboxGuard.cs AllowGlobalWrite", "why": "복제본에서 온라인 게시 차단" },
     { "assembly": "Elin", "type": "Net", "member": "SendVote", "kind": "method", "unique": true, "usedIn": "src/SandboxGuard.cs AllowGlobalWrite", "why": "복제본에서 온라인 게시 차단" },
@@ -37,8 +37,8 @@
     { "assembly": "Elin", "type": "Net", "member": "UploadFile", "kind": "method", "unique": true, "usedIn": "src/SandboxGuard.cs AllowGlobalWrite", "why": "복제본에서 온라인 게시 차단" },
 
     { "assembly": "Elin", "type": "SourceThing", "member": "rows", "kind": "field", "usedIn": "src/Catalog.cs SelectTable/DrawTables (GetField(\"rows\"))", "why": "게임 데이터 탭이 모든 소스 테이블을 리플렉션으로 열거" },
-    { "assembly": "Plugins.BaseCore", "type": "CorePath", "member": "RootData", "kind": "property", "usedIn": "qa/Fixture.cs, qa/UiFixture.cs Redirect", "why": "검사용 플레이어의 데이터 경로 격리" },
-    { "assembly": "Plugins.BaseCore", "type": "CorePath", "member": "RootSave", "kind": "property", "usedIn": "qa/Fixture.cs, qa/UiFixture.cs Redirect", "why": "검사용 플레이어의 세이브 경로 격리" },
-    { "assembly": "Plugins.BaseCore", "type": "CorePath", "member": "RootSaveCloud", "kind": "property", "usedIn": "qa/Fixture.cs, qa/UiFixture.cs Redirect", "why": "검사용 플레이어의 클라우드 경로 격리" }
+    { "assembly": "Plugins.BaseCore", "type": "CorePath", "member": "RootData", "kind": "property", "usedIn": "scripts/qa/Fixture.cs, scripts/qa/UiFixture.cs Redirect", "why": "검사용 플레이어의 데이터 경로 격리" },
+    { "assembly": "Plugins.BaseCore", "type": "CorePath", "member": "RootSave", "kind": "property", "usedIn": "scripts/qa/Fixture.cs, scripts/qa/UiFixture.cs Redirect", "why": "검사용 플레이어의 세이브 경로 격리" },
+    { "assembly": "Plugins.BaseCore", "type": "CorePath", "member": "RootSaveCloud", "kind": "property", "usedIn": "scripts/qa/Fixture.cs, scripts/qa/UiFixture.cs Redirect", "why": "검사용 플레이어의 클라우드 경로 격리" }
   ]
 }

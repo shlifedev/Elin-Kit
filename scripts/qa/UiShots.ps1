@@ -2,7 +2,7 @@ param([Parameter(Mandatory = $true)][string]$Script,
       [string]$SourceSlot, [string]$GameRoot, [string]$Dll,
       [int]$Width = 1600, [int]$Height = 900, [int]$TimeoutSeconds = 420, [switch]$Keep)
 # Captures the editor interface in an isolated player, one PNG per `shot|name` step.
-# Script is a step file (see qa/scripts and docs/qa.md). The window is shown off-screen so it
+# Script is a step file (see scripts/qa/scenarios and scripts/docs/qa.md). The window is shown off-screen so it
 # renders without taking focus. The source save is copied, never opened in place.
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot/QaCommon.ps1"

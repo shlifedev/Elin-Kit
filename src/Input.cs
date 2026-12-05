@@ -30,7 +30,7 @@ namespace ElinDevTools {
             explicitKey=Config.Bind("Input","FixedToggle",false,"Keep a shortcut chosen in game. A conflicting key can be changed from the Esc menu.");
             ReadExternalKeys();
             harmony=new Harmony("local.elin.devtools");
-            // Every target here is listed in touchpoints.json. A game update may rename one;
+            // Every target here is listed in scripts/touchpoints.json. A game update may rename one;
             // the tool must still load, so a failed hook is recorded instead of thrown.
             PatchInput(typeof(ActionMode),"UpdateInput",nameof(AllowActionInput),null);
             PatchInput(typeof(UI),"UpdateInput",nameof(AllowInput),null);

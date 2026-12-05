@@ -96,7 +96,7 @@ namespace ElinDevTools {
             CheckGameBuild();
         }
         // The build embeds the MVID of the Elin.dll it was compiled against. A different MVID means
-        // the game was updated since; see docs/game-update.md in the project for what to do.
+        // the game was updated since; see scripts/docs/game-update.md in the project for what to do.
         string buildWarning;
         void CheckGameBuild() {
             try {

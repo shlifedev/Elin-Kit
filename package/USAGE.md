@@ -66,7 +66,7 @@ EA 23.362 Patch 1을 기준으로 게임에서 선택한 언어를 자동 적용
 - 모드 파일은 게임 설치 폴더의 `Package/ElinDevTools`에 있습니다.
 - 레이아웃·즐겨찾기·시나리오는 사용자 데이터 폴더의 `ElinDevTools/workspace.json`, 실행 보고서는 `run-*.json`, 비교 캡처는 `captures`에 저장합니다. Windows 기준 사용자 데이터 폴더는 `%USERPROFILE%/AppData/LocalLow/Lafrontier/Elin`입니다.
 - 단축키는 `BepInEx/config/local.elin.devtools.cfg`에 저장됩니다. 직접 선택한 키가 나중에 다른 설정과 충돌하면 Esc 메뉴에서 새 키를 지정할 수 있습니다.
-- **게임이 업데이트되면** 시작 화면에 버전 경고가 뜹니다. **데이터·진단 → 설정·모드 → 자가 진단 실행**으로 무엇이 어긋났는지 확인하세요. 고치는 절차는 개발 프로젝트의 `docs/game-update.md`에 있습니다.
-- 소스와 개발 문서는 [Elin Kit 저장소](https://github.com/shlifedev/Elin-Kit)에 있습니다. PowerShell 7과 .NET SDK가 있으면 저장소 루트에서 `pwsh tools/Build.ps1 -Install`로 빌드해 설치합니다. 게임이 켜져 있으면 다시 켠 뒤에 적용됩니다.
+- **게임이 업데이트되면** 시작 화면에 버전 경고가 뜹니다. **데이터·진단 → 설정·모드 → 자가 진단 실행**으로 무엇이 어긋났는지 확인하세요. 고치는 절차는 개발 프로젝트의 `scripts/docs/game-update.md`에 있습니다.
+- 소스와 개발 문서는 [Elin Kit 저장소](https://github.com/shlifedev/Elin-Kit)에 있습니다. PowerShell 7과 .NET SDK가 있으면 저장소 루트에서 `pwsh scripts/Build.ps1 -Install`로 빌드해 설치합니다. 게임이 켜져 있으면 다시 켠 뒤에 적용됩니다.
 - 아이콘은 Windows의 Segoe MDL2 Assets 글꼴을 씁니다. 글꼴이 없는 환경에서는 글자 버튼으로 바뀝니다.
 - 이전 1.0.0 DLL은 `%LOCALAPPDATA%\ElinDevTools\backup`에 있습니다.

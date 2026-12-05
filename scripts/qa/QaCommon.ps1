@@ -1,6 +1,6 @@
 # Shared setup for the QA scripts: an isolated copy of the player that loads the build under test.
 # Everything is created under %LOCALAPPDATA%/ElinDevTools/<prefix>-*; the real save is only read.
-. "$PSScriptRoot/../tools/Common.ps1"
+. "$PSScriptRoot/../Common.ps1"
 
 function Resolve-SaveSlot([string]$SourceSlot) {
     if (!$SourceSlot) {
@@ -21,7 +21,7 @@ function Resolve-SaveSlot([string]$SourceSlot) {
 function New-QaPlayer([string]$Game, [string]$Source, [string]$Dll, [string]$Prefix) {
     $repo = Get-RepoRoot
     if (!$Dll) {
-        $Dll = Join-Path $repo 'out/ElinDevTools.dll'
+        $Dll = Join-Path $repo 'scripts/out/ElinDevTools.dll'
         if (!(Test-Path -LiteralPath $Dll)) { $Dll = Join-Path $Game 'Package/ElinDevTools/ElinDevTools.dll' }
     }
     if (!(Test-Path -LiteralPath $Dll)) { throw "검사할 DLL이 없습니다: $Dll" }

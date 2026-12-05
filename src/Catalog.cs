@@ -26,8 +26,8 @@ namespace ElinDevTools {
             Cmd("mods","lab.selftest","자가 진단","게임 버전, 게임 코드 연결, 목록과 그림 로딩을 점검합니다. 게임이 업데이트된 뒤 가장 먼저 실행하세요.",false,a=>SelfTest());
             commands["lab.selftest"].Hidden=true; // shown through its own panel in DrawMods
         }
-        // Run-time counterpart of tools/ApiCheck.ps1: checks what only a running game can show.
-        // Keep the "문제 N건" summary line; the QA harness and docs/game-update.md rely on it.
+        // Run-time counterpart of scripts/ApiCheck.ps1: checks what only a running game can show.
+        // Keep the "문제 N건" summary line; the QA harness and scripts/docs/game-update.md rely on it.
         string SelfTest() {
             var lines=new List<string>();int problems=0;
             void Bad(string text){problems++;lines.Add("[문제] "+text);}

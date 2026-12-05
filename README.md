@@ -8,7 +8,7 @@
 - **세이브 보호**: 세이브를 바꾸는 작업은 복제본에서 하거나, 원본 수정을 직접 허용해야 실행됩니다. 체크포인트 저장·복원을 지원합니다.
 - 도구 페이지 38개에서 제작, 전투, 날씨·시간, 거점, 퀘스트, 렌더링 미리보기 등 148개 작업을 실행하고 시나리오로 기록·재생합니다.
 
-![미리보기](package/preview.png)
+![미리보기](scripts/docs/preview.png)
 
 ## 지원 범위
 
@@ -19,7 +19,7 @@
 | 언어 | 영어, 일본어, 중국어 간체·번체, 한국어, 독일어, 스페인어, 프랑스어, 브라질 포르투갈어, 러시아어, 튀르키예어, 베트남어 |
 | 단축키 | 게임 설정 → 입력 → 메뉴 → Elin Kit에서 지정. Delete로 해제, Esc로 취소 |
 
-다른 게임 버전에서는 일부 기능이 깨질 수 있고, 그때는 게임 안에 경고가 뜹니다. 대응 방법은 [`docs/game-update.md`](docs/game-update.md)에 있습니다.
+다른 게임 버전에서는 일부 기능이 깨질 수 있고, 그때는 게임 안에 경고가 뜹니다. 대응 방법은 [`scripts/docs/game-update.md`](scripts/docs/game-update.md)에 있습니다.
 
 ## 설치해서 쓰기
 
@@ -30,19 +30,19 @@
 PowerShell 7과 .NET SDK가 필요합니다.
 
 ```powershell
-pwsh tools/Build.ps1 -Install     # 빌드해서 게임에 설치
-pwsh tools/ApiCheck.ps1           # 지금 게임과 맞는지 검사
-pwsh qa/Verify.ps1                # 격리 플레이어에서 통합 검사
-pwsh tools/Pack.ps1               # 배포용 zip
+pwsh scripts/Build.ps1 -Install     # 빌드해서 게임에 설치
+pwsh scripts/ApiCheck.ps1           # 지금 게임과 맞는지 검사
+pwsh scripts/qa/Verify.ps1                # 격리 플레이어에서 통합 검사
+pwsh scripts/Pack.ps1               # 새 빌드로 창작마당용 폴더와 수동 설치용 ZIP 생성
 ```
 
-규칙과 구조는 [`AGENTS.md`](AGENTS.md)와 `docs/`를 보세요.
+모드 코드와 내장 리소스는 `src/`, 배포할 원본 파일은 `package/`, 개발 도구와 문서는 `scripts/`에 있습니다. 창작마당 자동화에서 사용할 콘텐츠 폴더는 `dist/ElinDevTools/`입니다. 수동 설치용 ZIP은 `scripts/out/`에 생성됩니다. 개발 규칙은 [AGENTS.md](AGENTS.md)를 보세요.
 
 | 문서 | 내용 |
 |---|---|
-| [`docs/game-update.md`](docs/game-update.md) | 게임 버전이 올랐을 때 대응 절차 |
-| [`docs/architecture.md`](docs/architecture.md) | 소스 구조 |
-| [`docs/ui-guidelines.md`](docs/ui-guidelines.md) | 화면 원칙과 위젯 |
-| [`docs/qa.md`](docs/qa.md) | 검사 방법과 한계 |
-| [`docs/release.md`](docs/release.md) | 설치·배포·버전 표기 |
-| [`package/VERIFICATION.md`](package/VERIFICATION.md) | 버전별 검증 기록 |
+| [`scripts/docs/game-update.md`](scripts/docs/game-update.md) | 게임 버전이 올랐을 때 대응 절차 |
+| [`scripts/docs/architecture.md`](scripts/docs/architecture.md) | 소스 구조 |
+| [`scripts/docs/ui-guidelines.md`](scripts/docs/ui-guidelines.md) | 화면 원칙과 위젯 |
+| [`scripts/docs/qa.md`](scripts/docs/qa.md) | 검사 방법과 한계 |
+| [`scripts/docs/release.md`](scripts/docs/release.md) | 설치·배포·버전 표기 |
+| [`scripts/docs/VERIFICATION.md`](scripts/docs/VERIFICATION.md) | 버전별 검증 기록 |

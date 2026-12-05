@@ -19,7 +19,7 @@
 ## 업데이트를 알아채는 방법
 
 - **게임 안**: 모드는 컴파일할 때의 MVID를 품고 있습니다. 실행 중인 게임의 MVID가 다르면 시작 화면과 콘솔에 "다른 빌드라서 일부 기능이 동작하지 않을 수 있습니다" 경고가 뜹니다(`src/Lab.cs`의 `CheckGameBuild`).
-- **게임 밖**: `pwsh tools/ApiCheck.ps1` 첫 줄에 지금 설치된 게임 버전과 MVID가 나옵니다. 위 표와 다르면 업데이트된 것입니다.
+- **게임 밖**: `pwsh scripts/ApiCheck.ps1` 첫 줄에 지금 설치된 게임 버전과 MVID가 나옵니다. 위 표와 다르면 업데이트된 것입니다.
 
 경고가 떴다고 반드시 깨진 것은 아닙니다. 아래 절차로 실제로 깨진 곳을 찾습니다.
 
@@ -27,24 +27,24 @@
 
 | 종류 | 규모 | 깨지면 드러나는 방식 | 찾는 도구 |
 |---|---|---|---|
-| A. 컴파일 참조 | 게임·엔진 멤버 2,398개 | 빌드 오류. 이전 DLL은 해당 기능 실행 시 `MissingMethodException` | `tools/ApiCheck.ps1`, 빌드 |
-| B. 이름 기반 연결 | 35개 (`touchpoints.json`) | 컴파일은 되는데 실행 중 훅이 안 걸림 | `tools/ApiCheck.ps1`, 자가 진단 |
-| C. 데이터 가정 | ID·태그 몇 가지 | 엉뚱한 항목이 보이거나 명령이 거절됨 | 자가 진단, `qa/Verify.ps1` |
+| A. 컴파일 참조 | 게임·엔진 멤버 2,398개 | 빌드 오류. 이전 DLL은 해당 기능 실행 시 `MissingMethodException` | `scripts/ApiCheck.ps1`, 빌드 |
+| B. 이름 기반 연결 | 35개 (`scripts/touchpoints.json`) | 컴파일은 되는데 실행 중 훅이 안 걸림 | `scripts/ApiCheck.ps1`, 자가 진단 |
+| C. 데이터 가정 | ID·태그 몇 가지 | 엉뚱한 항목이 보이거나 명령이 거절됨 | 자가 진단, `scripts/qa/Verify.ps1` |
 | D. 자원 경로·셰이더 속성 | 경로 5개, 속성 14개, 정적 목록 1개 | 그림·소리·미리보기가 비거나 무시됨 | 자가 진단, 화면 캡처 |
-| E. 세이브 구조 | 저장·불러오기 전체 | 복제·복원 실패. **가장 위험** | `qa/Verify.ps1` |
+| E. 세이브 구조 | 저장·불러오기 전체 | 복제·복원 실패. **가장 위험** | `scripts/qa/Verify.ps1` |
 | F. 엔진·로더 | Unity, BepInEx, Harmony | 모드가 아예 안 뜨거나 화면이 깨짐 | 게임 로그 |
 
 ### A. 컴파일 참조
 
 `ThingGen.Create`, `Chara.SetLv`, `EClass._map.SetFloor`처럼 소스가 직접 부르는 게임 함수입니다. 시그니처가 바뀌면 빌드가 실패하므로 놓칠 수 없습니다. 주의할 것은 **시그니처는 같은데 의미가 바뀐 경우**입니다(예: 매개변수의 기본값, 반환값의 뜻). 이것은 도구가 못 잡으므로 5단계 검사와 실게임 확인으로 봅니다.
 
-### B. 이름 기반 연결 (`touchpoints.json`)
+### B. 이름 기반 연결 (`scripts/touchpoints.json`)
 
 Harmony 패치 대상과 리플렉션 이름입니다. 문자열이라 컴파일러가 모릅니다.
 
 - **입력 훅 7개** (`src/Input.cs`): `ActionMode.UpdateInput`, `UI.UpdateInput`, `BaseTileSelector.OnUpdate`, `CoreDebug.UpdateAlways`, `WidgetCodex.Update`, `StandaloneInputModule.Process`, `EInput.Update`. 하나가 실패해도 모드는 로드되고, 실패 목록이 로그와 자가 진단에 남습니다. `EInput.Update`가 빠지면 도크를 클릭할 때 게임도 같이 반응합니다.
 - **세이브 격리 훅 21개** (`src/SandboxGuard.cs`): `Game.Load/Kill/Save`, `GameIO.LoadGame/DeleteGame/MakeBackup/…`, `Steam.*Achievement`, `Net.Send*` 등. **하나라도 실패하면 전부 해제하고 `InstallError`를 세웁니다.** 그러면 복제본을 만들 수 없고, 변경 작업은 사용자가 원본 수정을 직접 허용해야만 실행됩니다. 조용히 원본을 건드리는 일은 없습니다.
-- **매개변수 이름**: Harmony는 패치 인수를 이름으로 묶습니다. `Game.Load(id, cloud)`, `GameIO.LoadGame(id, root, cloud)`, `GameIO.MakeBackup(index)`의 매개변수 이름이 바뀌면 훅이 실패합니다. `touchpoints.json`의 `params`가 이것을 검사합니다.
+- **매개변수 이름**: Harmony는 패치 인수를 이름으로 묶습니다. `Game.Load(id, cloud)`, `GameIO.LoadGame(id, root, cloud)`, `GameIO.MakeBackup(index)`의 매개변수 이름이 바뀌면 훅이 실패합니다. `scripts/touchpoints.json`의 `params`가 이것을 검사합니다.
 - **오버로드**: 대상은 이름만으로 찾습니다. 같은 이름의 메서드가 하나 더 생기면 모호해집니다. `unique: true`가 이것을 검사합니다. 생기면 소스에서 매개변수 형식을 지정해 고르세요(`AccessTools.Method(type, name, new[]{typeof(...)})`).
 - **리플렉션**: 게임 데이터 탭은 `SourceManager`의 모든 필드에서 `rows` 필드를 찾습니다.
 
@@ -58,7 +58,7 @@ Harmony 패치 대상과 리플렉션 이름입니다. 문자열이라 컴파일
 | 태도 값 1/3/5/8 = 적대/중립/우호/동맹, 축복 -2~1 | `src/Content.cs`, `src/SceneTools.cs` | 태도·축복 버튼이 다른 값을 넣음 |
 | 지역 ID `somewhere`, `dungeon_water`, 태그 `random`/`debug` | `src/World.cs` | 이동 거절, 네피아 종류 목록 오류 |
 | 주문·기술은 `group`이 `ABILITY`/`SPELL`, 특성은 `category == "feat"` | `src/Content.cs` | 주문·특성 목록이 비거나 넘침 |
-| 아이템 `torch`, `log`, `workbench`, 인물 `putty` 존재 | 예제 시나리오, `qa/` | 예제와 검사가 실패(모드 기능은 정상) |
+| 아이템 `torch`, `log`, `workbench`, 인물 `putty` 존재 | 예제 시나리오, `scripts/qa/` | 예제와 검사가 실패(모드 기능은 정상) |
 | 재질 색 묶음: 채널당 6비트, 104025가 무색 | `src/UiIcons.cs` `TintOf` | 아이템 그림 색이 이상함 |
 | 칸 강조: `passGuideFloor` 타일 7(선택), `HitResult` 값(호버) | `src/SceneTools.cs` `SceneTick` | 강조가 안 보이거나 다른 모양 |
 
@@ -78,7 +78,7 @@ Harmony 패치 대상과 리플렉션 이름입니다. 문자열이라 컴파일
 - `GameIndex`의 `id`, `cloud`, `isBackup`, `madeBackup`, `factionName`을 고칩니다.
 - 복제본 로드는 `Game.TryLoad` → `Game.Load` 경로입니다.
 
-저장 형식이 바뀌었는데 이 코드가 옛 가정으로 돌면 복제본이 불완전하게 만들어질 수 있습니다. 그래서 복제 직후와 복원 직후에 검증을 넣어 두었고, `qa/Verify.ps1`이 복제 → 저장 → 재로드 → 지역 이동 → 체크포인트 복원을 실제로 돌립니다. **이 검사가 통과하기 전에는 새 게임 버전에서 복제 기능을 쓰지 마세요.**
+저장 형식이 바뀌었는데 이 코드가 옛 가정으로 돌면 복제본이 불완전하게 만들어질 수 있습니다. 그래서 복제 직후와 복원 직후에 검증을 넣어 두었고, `scripts/qa/Verify.ps1`이 복제 → 저장 → 재로드 → 지역 이동 → 체크포인트 복원을 실제로 돌립니다. **이 검사가 통과하기 전에는 새 게임 버전에서 복제 기능을 쓰지 마세요.**
 
 ### F. 엔진과 로더
 
@@ -92,7 +92,7 @@ Harmony 패치 대상과 리플렉션 이름입니다. 문자열이라 컴파일
 ### 1. 코드를 고치기 전에, 무엇이 깨졌는지 목록부터
 
 ```powershell
-pwsh tools/ApiCheck.ps1 -Dll "<게임 폴더>\Package\ElinDevTools\ElinDevTools.dll"
+pwsh scripts/ApiCheck.ps1 -Dll "<게임 폴더>\Package\ElinDevTools\ElinDevTools.dll"
 ```
 
 이전 버전에서 빌드한 DLL을 새 게임에 대조합니다. 사라지거나 바뀐 멤버와 그것을 쓰는 우리 메서드가 표로 나옵니다. "문제 없음"이면 A·B는 깨지지 않은 것이고, 3단계를 건너뛰어도 됩니다.
@@ -100,7 +100,7 @@ pwsh tools/ApiCheck.ps1 -Dll "<게임 폴더>\Package\ElinDevTools\ElinDevTools.
 ### 2. 새 버전을 디컴파일해서 바뀐 점을 본다
 
 ```powershell
-pwsh tools/Decompile.ps1
+pwsh scripts/Decompile.ps1
 ```
 
 `%LOCALAPPDATA%\ElinDevTools\analysis-<새 버전>`에 생깁니다. 이전 버전 폴더(`analysis-0.23.362.1`)는 지우지 말고 비교에 씁니다.
@@ -115,19 +115,19 @@ pwsh tools/Decompile.ps1
 ### 3. 빌드해서 컴파일 오류를 고친다
 
 ```powershell
-pwsh tools/Build.ps1
+pwsh scripts/Build.ps1
 ```
 
 고칠 때의 원칙:
 
 - 호출부만 고칩니다. 명령의 사용자 동작(인수, 결과 문구)은 유지합니다. 시나리오 파일과 검사가 명령 ID와 인수 순서에 기대고 있습니다.
-- 게임에서 기능이 없어졌으면 그 명령을 지우고 `package/USAGE.md`와 `package/VERIFICATION.md`에 적습니다. 흉내 내는 대체 구현을 만들지 않습니다.
-- Harmony 대상이나 리플렉션 이름을 바꿨으면 `touchpoints.json`도 같이 고칩니다.
+- 게임에서 기능이 없어졌으면 그 명령을 지우고 `package/USAGE.md`와 `scripts/docs/VERIFICATION.md`에 적습니다. 흉내 내는 대체 구현을 만들지 않습니다.
+- Harmony 대상이나 리플렉션 이름을 바꿨으면 `scripts/touchpoints.json`도 같이 고칩니다.
 
 ### 4. 이름 기반 연결을 다시 확인한다
 
 ```powershell
-pwsh tools/ApiCheck.ps1
+pwsh scripts/ApiCheck.ps1
 ```
 
 "문제 없음"이 나올 때까지 3단계와 반복합니다.
@@ -135,29 +135,29 @@ pwsh tools/ApiCheck.ps1
 ### 5. 격리된 플레이어에서 검사한다
 
 ```powershell
-pwsh qa/Verify.ps1                                              # 명령 계층과 세이브 격리. 마지막 줄 PASS
-pwsh qa/UiShots.ps1 -Script qa/scripts/update-smoke.txt -Keep   # 자가 진단 + 대표 화면 6장
-pwsh qa/UiShots.ps1 -Script qa/scripts/screens.txt -Keep        # 전체 화면 25장
+pwsh scripts/qa/Verify.ps1                                              # 명령 계층과 세이브 격리. 마지막 줄 PASS
+pwsh scripts/qa/UiShots.ps1 -Script scripts/qa/scenarios/update-smoke.txt -Keep   # 자가 진단 + 대표 화면 6장
+pwsh scripts/qa/UiShots.ps1 -Script scripts/qa/scenarios/screens.txt -Keep        # 전체 화면 25장
 ```
 
 - `Verify.ps1`이 실패하면 E를 의심합니다. 출력의 마지막 단계와 검사 폴더의 `player.log`, `load-error.log`를 봅니다.
 - `update-smoke`의 `ui.log`에서 `do|lab.selftest` 결과가 **`문제 없음`**이어야 합니다. `[문제]` 줄은 위 B~D의 어느 항목인지 그대로 알려 줍니다.
 - 캡처를 직접 열어 봅니다. 볼 것: 아이콘 글꼴, 아이템·인물·바닥 그림, 인스펙터 줄 정렬, 한글 깨짐.
-- 검사 플레이어는 실제 세이브의 **사본**을 엽니다. 자세한 내용과 한계는 `docs/qa.md`.
+- 검사 플레이어는 실제 세이브의 **사본**을 엽니다. 자세한 내용과 한계는 `scripts/docs/qa.md`.
 
-치트 탭은 `pwsh qa/UiShots.ps1 -Script qa/scripts/cheats.txt`로 확인합니다. 업데이트 후에는 `Cheats.cs`의 들판 인스턴스 생성·재로드·출발 위치 복귀, 흙바닥 ID 40, `World.cs`의 벽 두 축과 모서리 방향을 특히 확인하세요. 컴파일 호환 검사는 이런 게임 동작의 변화를 감지하지 못합니다.
+치트 탭은 `pwsh scripts/qa/UiShots.ps1 -Script scripts/qa/scenarios/cheats.txt`로 확인합니다. 업데이트 후에는 `Cheats.cs`의 들판 인스턴스 생성·재로드·출발 위치 복귀, 흙바닥 ID 40, `World.cs`의 벽 두 축과 모서리 방향을 특히 확인하세요. 컴파일 호환 검사는 이런 게임 동작의 변화를 감지하지 못합니다.
 
 ### 6. 버전 표기를 고친다
 
 - 이 문서의 "지금 기준" 표와 맨 아래 이력 표
 - `package/USAGE.md` 첫 문단의 게임 버전
-- `package/VERIFICATION.md`에 새 절(무엇을 돌렸고 무엇을 못 봤는지)
-- `package/package.xml`의 `<version>`: 게임 대응만 했으면 끝자리(2.0.0 → 2.0.1), 기능이 바뀌었으면 가운데 자리. `src/Lab.cs`의 `[BepInPlugin(..., "2.0.0")]`도 같은 값으로.
+- `scripts/docs/VERIFICATION.md`에 새 절(무엇을 돌렸고 무엇을 못 봤는지)
+- `package/package.xml`의 패키지 버전과 `src/Lab.cs`의 플러그인 버전을 확인하고 이번 릴리스에 맞게 갱신합니다.
 
 ### 7. 설치하고 실제 게임에서 확인한다
 
 ```powershell
-pwsh tools/Build.ps1 -Install
+pwsh scripts/Build.ps1 -Install
 ```
 
 격리 검사는 실제 포인터 위치를 만들어 넣지 못합니다. 아래는 사람이 직접 봐야 합니다.
@@ -174,10 +174,10 @@ pwsh tools/Build.ps1 -Install
 ### 8. 배포본이 있으면 다시 만든다
 
 ```powershell
-pwsh tools/Pack.ps1
+pwsh scripts/Pack.ps1
 ```
 
-`dist/ElinDevTools-<모드 버전>-for-<게임 버전>.zip`이 생깁니다. 받는 사람의 게임 버전이 다르면 경고가 뜬다는 점을 함께 알립니다.
+`scripts/out/ElinDevTools-<패키지 버전>-for-<게임 버전>.zip`이 생깁니다. 받는 사람의 게임 버전이 다르면 경고가 뜬다는 점을 함께 알립니다.
 
 ## 증상으로 찾아가기
 
@@ -197,7 +197,7 @@ pwsh tools/Pack.ps1
 
 ## Nightly 채널
 
-`version.json`의 `channel`이 `Nightly`면 빌드가 자주 바뀝니다. 기준은 Stable에 둡니다. Nightly를 따라가야 하면 위 절차를 그대로 쓰되, 이력 표에 채널을 적고 Stable용 DLL을 `dist/`에 따로 남겨 두세요.
+`version.json`의 `channel`이 `Nightly`면 빌드가 자주 바뀝니다. 기준은 Stable에 둡니다. Nightly를 따라가야 하면 위 절차를 그대로 쓰되, 이력 표에 채널을 적고 Stable용 ZIP을 별도로 보관하세요.
 
 ## 이력
 

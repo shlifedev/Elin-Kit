@@ -35,7 +35,7 @@ Catalog(id, () => IEnumerable<Choice>);                       // 고를 수 있�
 | `SceneTools.cs` | 지도 도구(선택·배치·칠하기·지우기), 우클릭 메뉴, `Do`, 빠른 조작 명령(`lab.*`) |
 | `Quick.cs` | 날씨·시간, 지역 이동의 버튼 패널 |
 | `Input.cs` | 입력 소유권, 단축키, Harmony 입력 훅 |
-| `KitText.cs`, `i18n/` | 게임 언어를 읽어 DLL 내부의 번역을 선택합니다. 한국어 원문은 저장된 시나리오가 참조하므로 표시 단계에서 번역합니다. 빌드 시 키와 서식 인수를 검사합니다. |
+| `KitText.cs`, `src/i18n/` | 게임 언어를 읽어 DLL 내부의 번역을 선택합니다. 한국어 원문은 저장된 시나리오가 참조하므로 표시 단계에서 번역합니다. 빌드 시 키와 서식 인수를 검사합니다. |
 | `Catalog.cs` | 콘솔, 게임 데이터 탭, 설정·모드 페이지, 자가 진단 |
 | `Scenarios.cs` | 환경설정(`workspace.json`), `RunCommand`, 시나리오 기록·재생·비교 |
 | `Sandbox.cs` | 쓰기 관문, 복제·체크포인트·복원 |
@@ -101,5 +101,5 @@ Esc는 `AM_BaseGameMode`에서 `HotItemContext.Show("system", …)`를 호출합
 1. 해당 `Content*.cs`나 `World*.cs`에 `Cmd`로 명령을 등록합니다. 고를 값이 있으면 `Catalog`도.
 2. 이것만으로 도구 트리의 페이지에 폼이 생기고, 검색·즐겨찾기·시나리오에 들어갑니다.
 3. 자주 쓰는 기능이면 폼에 그치지 말고 클릭 한 번으로 닿게 합니다: 인스펙터의 버튼(`ButtonRow` + `Do`), 지도 우클릭 메뉴(`OpenSceneMenu`), 페이지 위쪽의 버튼 패널(`Quick.cs`), 브라우저의 새 종류(`Browser.cs`의 `assetKinds`와 `LoadKind`).
-4. 게임 코드에 이름으로 연결했다면 `touchpoints.json`에 추가합니다.
+4. 게임 코드에 이름으로 연결했다면 `scripts/touchpoints.json`에 추가합니다.
 5. 검사 하니스에서 필요하면 `Automation.cs`에 동사를 추가합니다.

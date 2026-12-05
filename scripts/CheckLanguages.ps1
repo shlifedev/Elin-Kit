@@ -11,10 +11,10 @@ foreach ($file in Get-ChildItem "$repo/src/*.cs") {
         }
     }
 }
-$english = Get-Content -Raw -LiteralPath "$repo/i18n/EN.json" | ConvertFrom-Json -AsHashtable
+$english = Get-Content -Raw -LiteralPath "$repo/src/i18n/EN.json" | ConvertFrom-Json -AsHashtable
 foreach ($key in $keys) { if (!$english.ContainsKey($key)) { throw "Missing EN translation: $key" } }
 foreach ($code in 'EN','JP','CN','ZHTW','DE','ES','FR','PTBR','RU','TR','VN') {
-    $table = Get-Content -Raw -LiteralPath "$repo/i18n/$code.json" | ConvertFrom-Json -AsHashtable
+    $table = Get-Content -Raw -LiteralPath "$repo/src/i18n/$code.json" | ConvertFrom-Json -AsHashtable
     if ($table.Count -ne $english.Count) { throw "Wrong catalog size: $code" }
     foreach ($key in $english.Keys) {
         $target = $table[$key]

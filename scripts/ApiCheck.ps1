@@ -1,14 +1,14 @@
 param([string]$GameRoot, [string]$Dll, [switch]$Quiet)
 # Checks a built ElinDevTools.dll against the game that is installed right now.
 #  1. Every type, method and field the DLL references must still resolve in the game's assemblies.
-#  2. Every entry in touchpoints.json (Harmony targets and other names the compiler cannot see) must exist.
+#  2. Every entry in scripts/touchpoints.json (Harmony targets and other names the compiler cannot see) must exist.
 # Use it after a game update with the PREVIOUS build of the DLL to get the list of what broke
 # before touching any code. Exit code 0 means nothing is missing.
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot/Common.ps1"
 $game = Get-ElinRoot $GameRoot
 $repo = Get-RepoRoot
-if (!$Dll) { $Dll = Join-Path $repo 'out/ElinDevTools.dll' }
+if (!$Dll) { $Dll = Join-Path $repo 'scripts/out/ElinDevTools.dll' }
 if (!(Test-Path -LiteralPath $Dll)) { throw "검사할 DLL이 없습니다: $Dll" }
 Import-Cecil $game
 $managed = Join-Path $game 'Elin_Data/Managed'
@@ -58,7 +58,7 @@ try {
     $referenceCount = @($module.GetTypeReferences()).Count + @($module.GetMemberReferences()).Count
 
     # 2. names the compiler cannot check
-    $touchpoints = Get-Content -LiteralPath (Join-Path $repo 'touchpoints.json') -Raw | ConvertFrom-Json
+    $touchpoints = Get-Content -LiteralPath (Join-Path $repo 'scripts/touchpoints.json') -Raw | ConvertFrom-Json
     $loaded = @{}
     foreach ($entry in $touchpoints.entries) {
         $assemblyPath = Join-Path $managed ($entry.assembly + '.dll')

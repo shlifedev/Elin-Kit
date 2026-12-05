@@ -1,6 +1,6 @@
 # build and packaging output
-out/
-dist/
+/scripts/out/
+/dist/
 # this PC's game location override
 elin.local.json
 # local key reservations
