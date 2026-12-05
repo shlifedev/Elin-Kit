@@ -1,94 +1,76 @@
-# 검사
+# Testing Elin Kit
 
-검사는 **격리된 플레이어**에서 합니다. 스크립트가 게임 실행 파일을 임시 폴더에 복사하고, 게임 데이터는 정션으로 연결하고, 세이브는 사본을 뜨고, 저장 경로를 그 임시 폴더로 돌립니다. 사용자의 세이브와 설치된 모드 DLL은 읽기만 합니다. 사용자가 게임을 켜 둔 상태에서도 돌릴 수 있습니다.
+Run QA on Windows with PowerShell 7, the .NET SDK and Steam running. The harness copies the player executable and a save slot, links game data with junctions, and redirects save paths to the temporary player. It reads the original save and installed mod DLL without writing to either. The user's game can stay open.
 
-요구 사항: Windows, PowerShell 7, .NET SDK, Steam 실행 중.
+## Which check to run
 
-## 무엇을 언제 돌리나
-
-| 스크립트 | 확인하는 것 | 언제 |
+| Command | Coverage | When |
 |---|---|---|
-| `scripts/ApiCheck.ps1` | 빌드한 DLL의 게임 참조 2,398개와 이름 기반 연결 35개가 지금 게임에 있는지 | 빌드할 때마다, 게임 업데이트 직후 |
-| `scripts/qa/Verify.ps1` | 원본 쓰기 차단, 복제(미저장 진행 포함), 아이템 생성·배치, 저장·재로드, 인물 소환·피해, 렌더 촬영, 바닥 변경, 지역 이동, 체크포인트 복원, 시나리오 실행 | 명령이나 `Sandbox*.cs`를 건드렸을 때, 게임 업데이트 뒤 |
-| `scripts/qa/Verify.ps1 -Suite interface` | 모든 페이지 열기, 모든 목록 열거, 주문 학습, 실제 제작 | 목록이나 페이지 등록을 건드렸을 때 |
-| `scripts/qa/UiShots.ps1 -Script …` | 화면 캡처, 합성 클릭, 자가 진단 | 화면을 건드렸을 때, 게임 업데이트 뒤 |
+| `scripts/ApiCheck.ps1` | Game references and named integration points in the installed game (2,398 references and 35 named targets in the original baseline) | Every build and after a game update |
+| `scripts/qa/Verify.ps1` | Original-save write blocking, unsaved progress in a clone, spawning, placement, save/reload, character damage, render capture, flooring, travel, checkpoint restore and scenarios | Command or sandbox changes and game updates |
+| `scripts/qa/Verify.ps1 -Suite interface` | Open every page, enumerate every catalog, learn a spell and craft a workbench | Page or catalog registration changes |
+| `scripts/qa/UiShots.ps1 -Script <file>` | Screenshots, synthetic clicks and diagnostics | UI changes and game updates |
 
-세이브 폴더를 지정하지 않으면 가장 최근에 쓴 일반 슬롯을 씁니다(`-SourceSlot <폴더>`로 지정 가능). 검사는 그 캐릭터가 마을에 있고 가방에 여유가 있다는 정도를 가정합니다. 다른 세이브에서는 `Verify`의 지역 이동·제작 단계가 다르게 끝날 수 있습니다.
+By default the harness copies the most recently written ordinary slot. Use `-SourceSlot <folder>` to select a fixture. The checks assume a character in town with bag space. Travel and crafting outcomes can vary with other saves.
 
-결과는 `%LOCALAPPDATA%\ElinDevTools\qa-*` 또는 `ui-*`에 남습니다. 기본으로 무거운 부분(플레이어 사본, 세이브 사본)은 끝나면 지우고 로그와 PNG만 남깁니다. `-Keep`을 주면 전부 남깁니다.
+Results live in `%LOCALAPPDATA%\ElinDevTools\qa-*` or `ui-*`. By default the harness keeps logs and PNGs and removes the large player and save copies. Pass `-Keep` to retain them.
 
-## 화면 캡처 단계 파일
+## UI scenario syntax
 
-`scripts/qa/scenarios/*.txt`. 한 줄에 한 단계, `|`로 구분, `#`은 주석입니다. 하니스 자체 단계와 모드의 `Automate` 동사(`src/Automation.cs`)를 섞어 씁니다.
+Files under `scripts/qa/scenarios/` contain one step per line. A pipe separates fields and `#` introduces a comment. Files can mix harness steps from `scripts/qa/UiFixture.cs` and mod verbs from `src/Automation.cs`.
 
-**하니스 단계** (`scripts/qa/UiFixture.cs`)
-
-| 단계 | 뜻 |
+| Harness step | Effect |
 |---|---|
-| `load` | 세이브 사본을 불러오고 세계가 준비될 때까지 대기 |
-| `wait\|프레임` | 프레임 수만큼 대기. 그림 로딩에는 20~60 |
-| `shot\|이름` | `이름.png`로 캡처 |
-| `mouse\|click\|x\|y`, `rclick`, `dbl`, `move`, `drag\|x1\|y1\|x2\|y2` | 플레이어 창에 마우스 메시지를 넣음 (창 좌표) |
-| `key\|가상키코드` | 키 누름·뗌 메시지 |
-| `mousepos` | 엔진이 보는 포인터 위치를 로그에 기록 |
+| `load` | Load the save copy and wait for the world. |
+| `wait\|frames` | Wait the specified frame count. Allow 20–60 frames for images. |
+| `shot\|name` | Capture `name.png`. |
+| `mouse\|click\|x\|y`, `rclick`, `dbl`, `move`, `drag\|x1\|y1\|x2\|y2` | Send mouse messages using player-window coordinates. |
+| `key\|virtualKeyCode` | Send key-down and key-up messages. |
+| `mousepos` | Log the pointer position reported by the engine. |
 
-**모드 동사** (`Automate`)
-
-| 동사 | 뜻 |
+| Mod verb | Effect |
 |---|---|
-| `open`, `close`, `home` | 도구 열기·닫기, 시작 화면 |
-| `go\|페이지ID` | 도구 페이지 열기 |
-| `tab\|left\|n`, `tab\|bottom\|n`, `dock\|좌\|하\|우`, `scale\|배율`, `icon\|크기` | 탭, 도크 표시(0/1), 배율, 아이콘 크기 |
-| `kind\|종류`, `facet\|분류`, `query\|검색어` | 에셋 브라우저 |
-| `asset\|종류\|ID` | 에셋 선택 + 브러시로 들기 |
-| `use` | 선택한 에셋의 더블클릭 동작 |
-| `pc`, `card\|chara\|ID`, `card\|thing\|ID`, `bagitem\|ID`, `tile\|dx\|dz` | 플레이어, 지도의 개체, 가방 물건, 플레이어 기준 칸 선택 |
-| `tool\|이름`, `act\|dx\|dz`, `menu\|dx\|dz` | 도구 바꾸기, 그 칸에 도구 실행, 그 칸의 우클릭 메뉴 |
-| `picker\|목록ID\|현재값`, `assetmenu`, `gate`, `dismiss` | 선택 팝업, 에셋 메뉴, 세이브 보호 창, 팝업 닫기 |
-| `unlock` | 이번 세션의 원본 수정 허용(격리 사본에서만 의미가 있음) |
-| `capture\|0·1` | 포인터가 도크 위에 있는 것처럼 입력을 전부 쥠(검사 전용) |
-| `do\|명령ID\|인수…` | 등록된 명령 실행 |
-| `fold\|키\|0·1`, `filter\|검색어` | 구역 접기, 도구 트리 검색 |
-| `state` | 현재 상태 한 줄(도구, 선택, 브러시, 팝업, 도크 폭, 마지막 상태 메시지) |
+| `open`, `close`, `home` | Open or close the editor, or show the home page. |
+| `go\|pageId` | Open a tool page. |
+| `tab\|left\|n`, `tab\|bottom\|n`, `dock\|left\|bottom\|right`, `scale\|factor`, `icon\|size` | Select tabs, set dock visibility (0/1), scale the UI or size icons. |
+| `kind\|type`, `facet\|category`, `query\|text` | Filter the asset browser. |
+| `asset\|type\|id`, `use` | Select an asset as the brush or run its double-click action. |
+| `pc`, `card\|chara\|id`, `card\|thing\|id`, `bagitem\|id`, `tile\|dx\|dz` | Select the player, a map entity, a bag item or a player-relative tile. |
+| `tool\|name`, `act\|dx\|dz`, `menu\|dx\|dz` | Switch tool, act on a tile or open its context menu. |
+| `picker\|catalogId\|current`, `assetmenu`, `gate`, `dismiss` | Open the picker, asset menu or save gate, or dismiss the popup. |
+| `unlock` | Permit original-slot writes for this session in the isolated copy. |
+| `capture\|0·1` | Simulate the pointer over a dock to capture input during a test. |
+| `do\|commandId\|args…` | Run a registered command. |
+| `fold\|key\|0·1`, `filter\|text` | Set section fold state or filter the tool tree. |
+| `state` | Report tool, selection, brush, popup, dock width and last status message. |
 
-동사는 클릭이 부르는 것과 같은 함수를 부릅니다. 예를 들어 `act`는 지도 클릭과 같은 `SceneAct`를, `use`는 더블클릭과 같은 `QuickUse`를 탑니다.
+The verbs call the same handlers as the UI. For example, `act` calls `SceneAct` and `use` calls `QuickUse`.
 
-준비된 단계 파일:
-
-| 파일 | 내용 |
+| Scenario | Coverage |
 |---|---|
-| `update-smoke.txt` | 자가 진단 + 대표 화면 6장. 게임 업데이트 뒤 첫 검사 |
-| `screens.txt` | 타이틀부터 모든 주요 화면 25장 |
-| `tools.txt` | 지도 도구 실행, 여러 에셋 종류, 125% 배율 |
-| `quick-panels.txt` | 날씨·지역 버튼 패널, NPC 인스펙터 |
-| `input.txt` | 현재 배치에서 도크 경계 세 곳을 합성 마우스로 끌고 에셋 우클릭 메뉴를 엽니다. |
-| `languages.txt` | 시스템 메뉴에서 열기, 게임 언어 4종 실제 전환, 추가 번역 리소스 로딩, 게임 입력 설정의 키 지정·삭제·취소와 새 키로 열기 |
-| `docking.txt` | 두 칸의 실제 좌표, 경계 드래그 전후 폭과 저장·재로드, 우클릭 메뉴로 분할 방향 전환, 빈 둘째 칸에 가장자리 도킹, 100%와 125% 화면, 지도 하단 도구 클릭 |
-| `cheats.txt` | 치트 도크 캡처, 평지 전체 검사, 벽 칠하기·빠른 끌기·삭제 후 방향 검사, 적·우호 인물 처치 구분, 실험장 저장·재로드와 출발 좌표 복귀 |
+| `update-smoke.txt` | Self-test and six representative screenshots after a game update |
+| `screens.txt` | 25 screenshots from title to the major panels |
+| `tools.txt` | Map tools, multiple asset types and 125% scale |
+| `quick-panels.txt` | Weather and travel buttons, NPC Inspector |
+| `input.txt` | Drag three dock boundaries and open the asset context menu |
+| `languages.txt` | Open from the system menu, switch four game languages, load additional translations, bind/clear/cancel a shortcut and open with the new key |
+| `docking.txt` | Column bounds, divider dragging, width persistence, split orientation, docking into an empty second column, 100% and 125% scale and bottom map tools |
+| `cheats.txt` | Cheats dock, every tile on the flat map, wall placement/fast drag/erase alignment, hostile versus friendly characters, save/reload and return to the entry tile |
 
-`mouse` 좌표는 창 크기에 묶여 있습니다. `gesture` 단계는 도크나 지도 도구의 현재 위치에서 창 좌표를 구한 뒤 마우스 메시지를 보냅니다.
+`mouse` coordinates depend on window size. The `gesture` steps calculate coordinates from the current dock or map-tool position before sending mouse messages.
 
-## 이 검사가 못 보는 것
+## Limits and screenshot review
 
-- **실제 포인터 위치.** 합성 마우스 메시지는 IMGUI 이벤트(클릭, 끌기)로는 전달되지만 `Input.mousePosition`은 바꾸지 못합니다. 그래서 칸 강조, 지도 클릭이 어느 칸을 잡는지, 지도로 끌어다 놓기, 게임 창 위 클릭 통과, 도크와 게임 화면 사이의 입력 전환은 **실제 게임에서 사람이 확인**해야 합니다. `act`는 좌표를 직접 주므로 이 판정을 건너뜁니다.
-- **한글 조합 입력.** 검색창의 IME는 실행해 보지 못합니다.
-- **숨긴 창.** Unity는 숨긴 창을 그리지도 `OnGUI`를 부르지도 않습니다. `UiShots.ps1`은 창을 화면 밖에 포커스 없이 띄워 그리게 합니다. `Verify.ps1`은 화면이 필요 없어 숨긴 채로 돕니다(그 안의 캡처는 검은 화면).
-- **다른 PC, 다른 모드 조합, 글꼴 없는 환경.**
+- Synthetic mouse messages reach IMGUI but do not move `Input.mousePosition`. Verify physical hover, tile hit testing, map drop targets, clicks through to game windows, and the transition between docks and the viewport in a live game. `act` supplies a tile directly.
+- Korean IME composition in search fields, other PCs and mod sets, and systems missing the icon font require separate checks.
+- Unity skips rendering and `OnGUI` in a hidden window. `UiShots.ps1` places its window off-screen without focus. `Verify.ps1` runs hidden and its captures can be black.
+- The isolated player loads other installed mods. Check the source of red error banners, including unrelated patch failures and rejected user-folder copies. Inspect glyphs, thumbnails, clipping, overlap, selection and hover colors, and popup placement.
+- Compare the status bar with the text after `=>` in `ui.log`. The script returns a nonzero exit code on `ERROR` or `FAILED`. Report manual checks separately from automated results.
 
-보고할 때 이 목록에 있는 것을 "확인했다"고 쓰지 않습니다.
+## Cleanup and known behavior
 
-## 캡처를 볼 때
+An active QA folder contains junctions and hard links into the game installation. The harness detaches junctions on exit. After an interrupted run, use `Clear-QaRun <folder>` from `scripts/qa/QaCommon.ps1`. It warns and skips cleanup when links remain. Removing a hard link leaves the game file intact.
 
-- 격리 플레이어는 설치된 다른 모드도 같이 로드합니다. 게임 화면 위쪽의 빨간 오류 상자(다른 모드의 패치 실패, 사용자 폴더 복사 거부)는 이 검사 환경에서 나는 것이고 Elin Kit과 무관합니다.
-- 볼 것: 아이콘이 네모로 나오지 않는지, 그림이 비지 않는지, 글자가 겹치거나 잘리지 않는지, 선택·호버 색, 팝업 위치.
-- 상태 줄의 메시지와 `ui.log`의 `=>` 뒤 결과가 기대와 같은지 함께 봅니다. `ERROR`나 `FAILED`가 있으면 스크립트가 0이 아닌 코드로 끝납니다.
-
-## 정리
-
-검사 폴더에는 실행 중 게임 설치 폴더로 가는 정션과 하드링크가 걸립니다. 스크립트는 끝나면서 정션을 떼어 냅니다. 중간에 강제 종료된 실행은 정션이 남아 있을 수 있으니 손으로 지울 때는 `scripts/qa/QaCommon.ps1`의 `Clear-QaRun <폴더>`를 쓰세요. 정션이 남아 있으면 지우지 않고 경고합니다. 하드링크는 지워도 게임 파일이 사라지지 않습니다.
-
-## 알아 둘 동작
-
-- `Verify.ps1 -Suite interface`는 작업대를 실제로 제작합니다. 처음 작업대를 만드는 세이브에서는 게임의 튜토리얼 대화가 떠서 제작이 "중단됨"으로 보이는데, 검사가 그 대화를 닫고 한 번 더 제작합니다. 로그에 `Tutorial dialogue ended by the test`와 `retry 1`이 있어도 마지막 줄이 `PASS`면 정상입니다.
-- 포커스가 없는 검사 창에서는 게임이 턴을 스스로 진행하지 않습니다. `interface` 묶음은 `capture|1` 동사로 "포인터가 도크 위에 있는" 상태를 강제해, 도구가 입력을 쥐고 있는 동안에도 대기 중인 AI 턴을 진행시키는 경로(`AllowActionInput`)를 탑니다.
-- 버전 경고를 시험하려면 `pwsh scripts/Build.ps1 -OutputPath scripts/out/mismatch/ElinDevTools.dll -TestMvid 00000000-0000-0000-0000-000000000001`로 만든 DLL을 `UiShots.ps1 -Dll`에 넘깁니다. 이 빌드는 설치되지 않습니다.
+- The interface suite actually crafts a workbench. On first craft, the tutorial fairy can interrupt. The harness closes that dialog and retries. `Tutorial dialogue ended by the test` and `retry 1` are expected when the run ends in `PASS`.
+- An unfocused test window does not advance turns on its own. The interface suite uses `capture|1` to exercise the `AllowActionInput` path that advances a pending AI turn while the editor owns input.
+- To test the version warning, run `pwsh scripts/Build.ps1 -OutputPath scripts/out/mismatch/ElinDevTools.dll -TestMvid 00000000-0000-0000-0000-000000000001` and pass the resulting DLL to `UiShots.ps1 -Dll`. Keep the mismatch build out of the game installation.

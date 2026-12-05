@@ -1,4 +1,4 @@
-# 게임 업데이트 뒤 가장 먼저 돌리는 연기 검사. 자가 진단 결과가 ui.log에 남습니다.
+# Run this smoke test first after a game update. Diagnostics are recorded in ui.log.
 load
 open
 wait|60

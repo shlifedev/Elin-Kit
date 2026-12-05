@@ -1,5 +1,5 @@
-# Elin Lab
+# Elin Kit
 
-이 저장소의 규칙과 문서 안내는 `AGENTS.md`에 있습니다. 작업 전에 읽으세요.
+Read the repository instructions and documentation index before working on this project.
 
 @AGENTS.md

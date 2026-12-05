@@ -24,7 +24,7 @@ try {
         & "$PSScriptRoot/Build.ps1" -GameRoot $game -OutputPath $binary
     }
     & "$PSScriptRoot/ApiCheck.ps1" -GameRoot $game -Dll $binary
-    if ($LASTEXITCODE) { throw '호환 검사에 실패해 배포 생성을 중단했습니다.' }
+    if ($LASTEXITCODE) { throw 'Compatibility check failed. Packaging stopped.' }
 
     foreach ($name in 'package.xml', 'preview.jpg', 'USAGE.md', 'flag-icons-LICENSE.txt') {
         Copy-Item -LiteralPath (Join-Path $repo "package/$name") -Destination $payload
@@ -48,8 +48,8 @@ try {
         throw
     }
     $published = $true
-    Write-Output "창작마당 콘텐츠 폴더  $folder"
-    Write-Output "수동 설치용 ZIP       $zip"
+    Write-Output "Workshop content  $folder"
+    Write-Output "Manual-install ZIP       $zip"
 } finally {
     $lock.Dispose()
     if ((Test-Path -LiteralPath $stage) -and ($published -or !(Test-Path -LiteralPath $previous))) {

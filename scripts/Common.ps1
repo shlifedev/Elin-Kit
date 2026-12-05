@@ -30,14 +30,14 @@ function Get-ElinRoot([string]$GameRoot) {
             return (Resolve-Path -LiteralPath $candidate).Path
         }
     }
-    throw '엘린 설치 폴더를 찾지 못했습니다. -GameRoot, 환경 변수 ELIN_ROOT, 또는 저장소 루트의 elin.local.json({"gameRoot":"..."})으로 지정하세요.'
+    throw 'Elin installation not found. Set -GameRoot, ELIN_ROOT, or elin.local.json in the repository root ({"gameRoot":"..."}).'
 }
 
 function Get-Csc {
     $sdk = (& dotnet --list-sdks | Select-Object -Last 1)
-    if ($sdk -notmatch '^([^ ]+) \[(.+)\]') { throw '.NET SDK가 필요합니다. https://dotnet.microsoft.com/download' }
+    if ($sdk -notmatch '^([^ ]+) \[(.+)\]') { throw '.NET SDK required. https://dotnet.microsoft.com/download' }
     $csc = Join-Path $Matches[2] "$($Matches[1])/Roslyn/bincore/csc.dll"
-    if (!(Test-Path -LiteralPath $csc)) { throw "csc.dll을 찾지 못했습니다: $csc" }
+    if (!(Test-Path -LiteralPath $csc)) { throw "Could not find csc.dll at $csc" }
     return $csc
 }
 

@@ -16,8 +16,8 @@ $env:ELIN_LAB_TEST = $Suite
 $env:SteamAppId = '2135150'
 $env:SteamGameId = '2135150'
 $proc = Start-Process -FilePath "$($qa.Player)/ElinLabPlayer.exe" -WorkingDirectory $qa.Player -WindowStyle Hidden -PassThru -ArgumentList "-screen-fullscreen 0 -screen-width 1260 -screen-height 800 -logFile `"$($qa.Root)/player.log`""
-Write-Output "검사 폴더  $($qa.Root)"
-Write-Output "검사 DLL   $($qa.Dll)"
+Write-Output "QA directory  $($qa.Root)"
+Write-Output "QA DLL   $($qa.Dll)"
 $finished = Wait-QaPlayer $proc 240
 Remove-QaLinks $qa.Player
 $env:ELIN_LAB_FIXTURE = $null; $env:ELIN_LAB_TEST = $null
@@ -25,5 +25,5 @@ $log = "$($qa.Root)/$Suite.log"
 if (Test-Path -LiteralPath $log) { Get-Content -LiteralPath $log }
 $passed = $finished -and (Test-Path -LiteralPath $log) -and (Select-String -Quiet -LiteralPath $log -Pattern '  PASS$')
 if (!$Keep) { Clear-QaRun $qa.Root }
-if (!$finished) { throw "검사 플레이어가 제한 시간 안에 끝나지 않았습니다. $($qa.Root)/player.log 참고" }
-if (!$passed) { throw '검사 실패' }
+if (!$finished) { throw "QA player timed out. See $($qa.Root)/player.log." }
+if (!$passed) { throw 'QA failed' }

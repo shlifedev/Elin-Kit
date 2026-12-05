@@ -9,7 +9,7 @@ $game = Get-ElinRoot $GameRoot
 $info = Get-GameInfo $game
 $outputDir = Get-AnalysisDir $info.Version
 $managed = Join-Path $game 'Elin_Data/Managed'
-if (!(Test-Path -LiteralPath $Decompiler)) { throw "ILSpy CLI가 없습니다: $Decompiler  (파일 머리말의 설치 명령 참고)" }
+if (!(Test-Path -LiteralPath $Decompiler)) { throw "ILSpy CLI was not found at $Decompiler. See the install command in the script header." }
 $env:DOTNET_ROLL_FORWARD = 'Major'
 New-Item -Force -ItemType Directory $outputDir | Out-Null
 $assemblies = @(Get-ChildItem "$managed/*.dll")
@@ -32,7 +32,7 @@ $assemblies | ForEach-Object -Parallel {
     if ((Test-Path $done) -and (Get-ChildItem -LiteralPath $out -Filter '*.csproj' | Select-Object -First 1) -and !(Select-String -LiteralPath $done -Pattern 'Unhandled exception|Exception:' -Quiet)) { return }
     New-Item -Force -ItemType Directory $out | Out-Null
     & $using:Decompiler -p -o $out -r $using:managed $_.FullName *> $done
-    if ($LASTEXITCODE) { throw "디컴파일 실패: $($_.Name). $done 참고" }
+    if ($LASTEXITCODE) { throw "Decompilation failed for $($_.Name). See $done." }
 } -ThrottleLimit 3
-Write-Output "게임 버전  $($info.VersionText) ($($info.Version))"
-Write-Output "분석 폴더  $outputDir"
+Write-Output "Game version  $($info.VersionText) ($($info.Version))"
+Write-Output "Analysis directory  $outputDir"

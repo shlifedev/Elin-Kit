@@ -1,72 +1,70 @@
-# Elin Kit
+# Using Elin Kit
 
-게임 중 **Esc → Elin Kit**를 누르면 열립니다. 타이틀과 설정 화면 오른쪽 위에도 **Elin Kit** 버튼이 있습니다.
+Open **Esc → Elin Kit** while playing. The title and settings screens also have an **Elin Kit** button in the upper-right corner.
 
-**단축키 바꾸기** — 게임의 **설정 → 입력**에서 아래로 스크롤해 **메뉴 → Elin Kit**의 키를 누른 뒤 원하는 키 하나를 누르세요. Delete는 할당 해제, Esc는 취소입니다. 도구 안의 **데이터·진단 → 설정·모드 → 키 직접 지정**에서도 같은 설정을 엽니다.
+**Change the shortcut.** In **Settings → Input**, scroll to **Menu → Elin Kit**, select the binding and press a key. Delete clears it and Esc cancels. **Data & diagnostics → Settings & mods → Change shortcut** opens the same setting from inside the editor.
 
-EA 23.362 Patch 1을 기준으로 게임에서 선택한 언어를 자동 적용합니다. 영어, 일본어, 중국어 간체·번체, 한국어, 독일어, 스페인어, 프랑스어, 브라질 포르투갈어, 러시아어, 튀르키예어, 베트남어를 지원합니다. 그 밖의 사용자 언어 팩에서는 영어를 사용합니다.
+**Change the editor language.** Click the flag and language name immediately left of **×**. Each language appears under its native name. Your choice persists between sessions. Select **Follow game language** in the first row to restore automatic selection. Names supplied by Elin, such as items and regions, follow the game's language.
 
-**도구 언어 바꾸기** — 도구 오른쪽 위 **× 바로 왼쪽의 국기와 언어 이름**을 누르세요. 목록에는 각 언어가 현지 이름으로 표시됩니다. 선택은 다음 실행에도 유지됩니다. 첫 줄의 **게임 언어 따르기**를 고르면 다시 자동으로 전환됩니다. 아이템·지역처럼 게임에서 가져온 이름은 게임의 언어 설정을 따릅니다.
+The editor supports English, Japanese, Simplified and Traditional Chinese, Korean, German, Spanish, French, Brazilian Portuguese, Russian, Turkish and Vietnamese. Other custom language packs use English for the editor. The reference game version is EA 23.362 Patch 1.
 
-화면은 Unity 에디터처럼 나뉩니다. 게임 화면은 가운데에 그대로 보이고, 가장자리에 도크가 붙습니다.
+## Find and arrange panels
 
-| 위치 | 내용 |
+| Location | Controls |
 |---|---|
-| 상단 바 | 세이브 상태, 도크 표시, 화면 배율, 언어 선택 |
-| 지도 하단 오버레이 | 조작·선택·배치·칠하기·지우기, 현재 브러시, 플레이어 선택, 선택 대상에 카메라 맞추기 |
-| 왼쪽 첫째 칸 | **도구** 기능 트리와 검색 · **계층** 인물·물건·가방 · **치트** 전투·실험장·회복·지도 조작 |
-| 바로 옆 둘째 칸 | **인스펙터**에서 선택한 에셋·인물·물건·칸을 편집합니다. 두 칸을 나란히 열어 둔 채 지도를 조작할 수 있습니다. |
-| 아래 | **에셋** 브라우저, **콘솔**, 시나리오, 게임 데이터, 화면 비교, 프레임 시간 |
+| Top bar | Save protection status, dock visibility, UI scale and language |
+| Bottom edge of the map | Play, select, place, paint and erase tools, current brush, select player and focus camera |
+| First left column | **Tools** tree and search, **Hierarchy** for characters, objects and inventory, **Cheats** for combat, healing and the test map |
+| Second left column | **Inspector** for the selected asset, character, item or tile. You can use the map with both columns open. |
+| Bottom dock | **Assets**, **Console**, scenarios, game data, image comparison and frame times |
 
-탭 이름마다 옅은 배경색이 있고, 선택한 탭 위에는 파란 선이 표시됩니다. 도크가 좁으면 탭이 다음 줄로 이어집니다. 일본어에서는 왼쪽의 **チート** 탭을 눌러 치트를 엽니다.
+Tabs have tinted backgrounds and a blue line above the active tab. They wrap when the dock gets narrow. In Japanese, the left-hand *Cheats* tab is labeled チート.
 
-**탭 이름을 지도 위로 끌어 놓으면 독립 창**이 됩니다. 인스펙터를 도구 옆에 붙이려면 인스펙터 제목을 **도구 칸의 오른쪽 가장자리**로 끌어 강조된 둘째 칸에 놓으세요. 특정 칸의 탭 줄에 놓으면 같은 칸에서 전환할 수 있습니다. 탭을 우클릭하거나 제목 줄의 ▾를 눌러 **왼쪽 둘째 칸에 도킹** 같은 위치를 직접 고를 수도 있습니다.
+Drag a tab title onto the map to make a floating window. To put the Inspector beside Tools, drag its title to the right edge of the Tools column and release over the highlighted second column. Dropping it on a tab strip adds it to that stack. Right-click a tab or use **▾** in the title bar to choose a dock directly.
 
-두 칸 사이의 세로 경계를 좌우로 끌면 두 패널의 폭 비율이 바뀝니다. 지도와 맞닿은 경계를 끌면 패널 전체 폭이 바뀝니다. 탭 우클릭 메뉴에서 두 칸을 위아래로 놓거나 다시 나란히 놓을 수 있습니다. 분리 창은 오른쪽 아래 모서리로 크기를 조절합니다. 배치는 다음 실행에도 유지됩니다. 처음 배치로 돌아가려면 **데이터·진단 → 설정·모드 → 도크 배치 초기화**를 누르세요.
+Drag the divider between columns to change their relative widths. Drag the edge against the map to resize the entire dock. The tab context menu can stack the columns vertically or restore the side-by-side layout. Resize a floating window by its bottom-right corner. The layout persists across sessions. To restore the default, select **Data & diagnostics → Settings & mods → Reset dock layout**.
 
-## 치트와 평지 실험장
+## Cheats and the flat test map
 
-- **치트 → 나 외 전원 처치…**를 누르면 현재 지역과 인원수가 뜹니다. 확인하면 플레이어를 제외한 생존 인물에게 게임의 사망 처리를 적용합니다. 동료와 주민도 포함되며, 바닥 물건과 건물은 대상에서 제외됩니다. **적만 처치**는 플레이어에 대한 적대 여부를 기준으로 고릅니다.
-- 일반 지역에서 **평지 실험장으로**를 누르면 매번 새로운 41×41 흙바닥 지도가 열립니다. **출발지로 복귀**를 누르면 입장했던 지역과 좌표로 돌아갑니다. 다시 입장하면 빈 실험장이 열리므로, 만든 건축물을 이어서 시험하려면 실험장에 있는 동안 복제본 체크포인트를 저장하세요.
-- 같은 탭에서 완전 회복, 오렌 1만 추가, 주변 탐색, 한 시간 경과, 맑은 날씨, 지도 요약을 실행할 수 있습니다. 세이브를 바꾸는 버튼에는 기존 원본 보호가 적용됩니다.
-- **에셋 → 벽**에서 벽이나 울타리를 고르고 지도에서 끌어 보세요. 기본 **연결 방향 → 자동**은 직선과 모서리를 맞추고 지우면 바로 옆의 벽도 다시 연결합니다. 한 칸의 방향을 직접 지정하려면 인스펙터에서 숫자를 고르세요.
+- **Cheats → Kill all except me…** displays the region and character count before asking for confirmation. It applies the game's death handling to every living character except the player, including allies and residents. Buildings and items stay in place. **Kill enemies only** uses hostility toward the player.
+- **Go to flat test map** opens a fresh 41 × 41 dirt map from an ordinary region. **Return to start point** restores the region and tile you entered from. To preserve a building for later experiments, save a sandbox checkpoint while on the test map.
+- The same tab can fully heal the player, add 10,000 orens, explore nearby, advance one hour, clear the weather and display a map summary. Save protection applies to buttons that change the save.
+- Choose a wall or fence in **Assets → Walls** and drag across the map. **Wall alignment → Auto** connects straight segments and corners and reconnects neighbors when you erase. Select a direction in the Inspector to set an individual tile's orientation.
 
-## 값을 입력하지 않고 쓰는 법
+## Create and edit on the map
 
-- **아이템 만들기**: 아래 **에셋 → 아이템**에서 그림을 **더블클릭**하면 가방에 들어갑니다. 한 번 클릭하면 배치 도구가 켜지고, 지도를 클릭하는 칸마다 놓입니다. 지도로 끌어다 놓아도 됩니다. 수량·재질·축복·강화는 인스펙터의 **생성 옵션**에서 버튼과 슬라이더로 정합니다.
-- **인물 소환**: **에셋 → 인물**에서 같은 방식입니다. 더블클릭은 플레이어 옆, 지도 클릭은 그 칸입니다.
-- **지형 칠하기**: **바닥·벽·오브젝트**를 고르고 지도에서 끌면 칠해집니다. **지우기** 도구는 오브젝트, 없으면 벽을 지웁니다.
-- **편집**: **선택** 도구로 지도의 인물·물건·칸을 클릭하면 인스펙터에 뜹니다. 같은 칸을 다시 누르면 겹친 대상이 차례로 선택됩니다. HP·MP 막대는 클릭이나 끌기로 바꾸고, 숫자는 **라벨을 좌우로 끌거나**(Shift ×10) −/+ 버튼을 누릅니다. 종족·직업·재질·상태는 그림이 붙은 목록에서 고릅니다.
-- **빠른 메뉴**: 지도 **우클릭**으로 순간이동, 걸어가기, 처치, 영입, 삭제, 가방으로 가져오기를 바로 실행합니다. 계층 목록의 우클릭도 같습니다.
-- **주문·상태·효과·소리**: 에셋 탭에서 더블클릭하면 현재 대상에게 사용·적용하거나 재생합니다.
-- **날씨·시간, 지역 이동**: 도구 트리의 해당 페이지 위쪽에 날씨 버튼, 시간 버튼, 지역 목록이 있습니다.
+- **Items.** Double-click an item thumbnail in **Assets → Items** to add it to the bag. A single click equips the placement tool. Click a tile or drag the asset onto the map to place it. Set quantity, material, blessing and enhancement under **Spawn options** in the Inspector.
+- **Characters.** Double-click a character in Assets to summon it beside the player, or select it and click a tile to summon it there.
+- **Terrain.** Select a floor, wall or object and drag to paint. Erase removes the object first, then the wall if the tile has no object.
+- **Editing.** Use Select to inspect a character, item or tile. Click the same tile again to cycle through overlapping targets. Click or drag HP and MP bars. Drag a numeric label left or right (hold Shift for ×10), or use −/+. Choose race, job, material and status from illustrated lists.
+- **Quick actions.** Right-click the map or a Hierarchy entry to teleport, walk, kill, recruit, delete or move an item into the bag.
+- **Spells, conditions, effects and sounds.** Double-click an asset to use it on the current target, apply it or play it.
+- **Weather, time and travel.** The corresponding Tools pages have weather buttons, time controls and a destination list at the top.
 
-숫자 칸의 우클릭은 기본값 복원(슬라이더), Esc는 팝업 닫기 → 도구를 선택으로 되돌리기입니다.
+Right-click a slider to restore its default. Esc closes the popup first, then returns the active tool to Select.
 
-## 도구 창을 연 채로 플레이하기
+## Play with the editor open
 
-- 키보드 이동과 카메라 조작은 어느 도구에서나 게임으로 전달됩니다.
-- 게임 자체의 창(가방, 단축바, 대화창) 위를 클릭하면 게임이 받습니다. 지도 클릭은 현재 도구가 받습니다.
-- 지도 클릭까지 게임에 넘기려면 지도 하단의 **조작** 도구(게임패드 아이콘)를 켜세요.
+Keyboard movement and camera controls remain available over the map. Elin handles clicks on its own windows, including the bag, shortcut bar and dialogs. The active editor tool handles clicks on the map. Select **Play** (the gamepad icon at the bottom of the map) to send map clicks to the game as well.
 
-## 세이브 보호
+## Protect your save
 
-- 조회와 화면 미리보기는 원본에서 바로 됩니다. 세이브를 바꾸는 작업을 처음 실행하면 **복제본을 만들지, 이번 세션에 원본을 직접 수정할지** 묻는 창이 뜹니다. 고른 뒤 방금 작업을 한 번 더 실행하세요.
-- 복제본에서는 **세이브 실험실** 페이지에서 체크포인트 저장·복원, 최초 복제 상태 복원을 할 수 있습니다. 원본으로 돌아가려면 게임의 불러오기에서 원래 슬롯을 고르세요.
-- 툴바 오른쪽의 자물쇠 표시가 현재 상태입니다(원본 읽기 전용 / 원본 수정 허용 / 실험 복제본).
+You can inspect an original save and preview display changes. On your first attempt to change save data, choose whether to create a copy or allow direct writes to the original for this session. After choosing, repeat the action.
 
-## 도구 페이지와 시나리오
+In a copy, use **Save sandbox** to save or restore a checkpoint or return to the initial clone. To return to the original, load its slot through the game's load menu. The toolbar lock shows whether the original is read-only, writes to the original are allowed, or a sandbox copy is active.
 
-- 왼쪽 **도구** 트리에서 기능 이름을 검색하면 작업 단위로 찾습니다. 각 작업은 제목 줄의 **실행** 버튼으로 돌리고, 인수는 드롭다운·슬라이더·토글로 정합니다. 별 버튼은 즐겨찾기, 체크리스트 버튼은 시나리오 단계 추가입니다.
-- 아래 **시나리오** 탭에서 **조작 기록**을 켜면 브라우저·인스펙터·지도 도구로 한 조작까지 단계로 쌓입니다. 단계마다 결과에 있어야 할 문구를 적어 검사할 수 있고, 실행 결과는 `run-*.json`으로 남습니다.
-- **콘솔** 탭은 도구 실행 기록과 게임 경고·예외를 보여 줍니다. 줄을 누르면 전체 내용과 스택이 펼쳐집니다.
+## Tools, scenarios and the console
 
-## 파일 위치와 빌드
+Search the **Tools** tree by action name. Run an action from its header using the arguments selected in its dropdowns, sliders and toggles. The star marks a favorite. The checklist button adds a scenario step.
 
-- 모드 파일은 게임 설치 폴더의 `Package/ElinDevTools`에 있습니다.
-- 레이아웃·즐겨찾기·시나리오는 사용자 데이터 폴더의 `ElinDevTools/workspace.json`, 실행 보고서는 `run-*.json`, 비교 캡처는 `captures`에 저장합니다. Windows 기준 사용자 데이터 폴더는 `%USERPROFILE%/AppData/LocalLow/Lafrontier/Elin`입니다.
-- 단축키는 `BepInEx/config/local.elin.devtools.cfg`에 저장됩니다. 직접 선택한 키가 나중에 다른 설정과 충돌하면 Esc 메뉴에서 새 키를 지정할 수 있습니다.
-- **게임이 업데이트되면** 시작 화면에 버전 경고가 뜹니다. **데이터·진단 → 설정·모드 → 자가 진단 실행**으로 무엇이 어긋났는지 확인하세요. 고치는 절차는 개발 프로젝트의 `scripts/docs/game-update.md`에 있습니다.
-- 소스와 개발 문서는 [Elin Kit 저장소](https://github.com/shlifedev/Elin-Kit)에 있습니다. PowerShell 7과 .NET SDK가 있으면 저장소 루트에서 `pwsh scripts/Build.ps1 -Install`로 빌드해 설치합니다. 게임이 켜져 있으면 다시 켠 뒤에 적용됩니다.
-- 아이콘은 Windows의 Segoe MDL2 Assets 글꼴을 씁니다. 글꼴이 없는 환경에서는 글자 버튼으로 바뀝니다.
-- 이전 1.0.0 DLL은 `%LOCALAPPDATA%\ElinDevTools\backup`에 있습니다.
+In the bottom scenario tab, turn on recording to capture actions from the browser, Inspector and map tools. Each step can check for expected text in its result. Runs produce `run-*.json` reports. The **Console** shows action history and game warnings and exceptions. Select a row to expand the full message and stack trace.
+
+## Files, updates and builds
+
+- The installed mod lives in `Package/ElinDevTools` under the game installation.
+- On Windows, the game data directory is `%USERPROFILE%/AppData/LocalLow/Lafrontier/Elin`. Under its `ElinDevTools/` folder, `workspace.json` stores layouts, favorites and scenarios, `run-*.json` stores reports, and `captures/` stores comparison images.
+- Shortcut preferences are in `BepInEx/config/local.elin.devtools.cfg`. If a chosen key later conflicts with another binding, open the editor from Esc and assign a new one.
+- After a game update, check the startup build warning. Use **Data & diagnostics → Settings & mods → Run diagnostics** to identify mismatches. The developer procedure is in `scripts/docs/game-update.md`.
+- With PowerShell 7 and the .NET SDK, run `pwsh scripts/Build.ps1 -Install` from the repository root to build and install. Restart a running game to load the replacement DLL. [Source and developer documentation](https://github.com/shlifedev/Elin-Kit)
+- Icons use the Windows Segoe MDL2 Assets font. Buttons fall back to text when the font is unavailable.
+- The development installation kept the previous 1.0.0 DLL in `%LOCALAPPDATA%\ElinDevTools\backup`.

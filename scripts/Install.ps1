@@ -12,7 +12,7 @@ if ($PreviewOnly) {
     return
 }
 if (!$Dll) { $Dll = Join-Path $repo 'scripts/out/ElinDevTools.dll' }
-if (!(Test-Path -LiteralPath $Dll)) { throw "빌드 결과가 없습니다: $Dll  (먼저 scripts/Build.ps1)" }
+if (!(Test-Path -LiteralPath $Dll)) { throw "Build output missing: $Dll  (run scripts/Build.ps1 first)" }
 New-Item -ItemType Directory -Force $target | Out-Null
 $dest = Join-Path $target 'ElinDevTools.dll'
 $running = [bool](Get-Process -Name Elin -ErrorAction SilentlyContinue)
@@ -25,13 +25,13 @@ try {
     [IO.File]::Move($dest, $aside)
     try { Copy-Item -LiteralPath $Dll -Destination $dest }
     catch { [IO.File]::Move($aside, $dest); throw }
-    Write-Output "실행 중인 게임이 쓰던 DLL을 옮겼습니다: $aside"
+    Write-Output "Moved the DLL in use by the game to $aside"
 }
 # reserved-keys.txt is this PC's key reservation list. Keep an existing one and never overwrite it.
 foreach ($file in Get-ChildItem -LiteralPath (Join-Path $repo 'package') -File) {
     if ($file.Name -eq 'reserved-keys.txt' -and (Test-Path -LiteralPath (Join-Path $target $file.Name))) { continue }
     Copy-Item -LiteralPath $file.FullName -Destination $target -Force
 }
-Write-Output "설치 완료  $dest"
+Write-Output "Installed  $dest"
 Write-Output ("SHA-256    " + (Get-FileHash -LiteralPath $dest).Hash)
-if ($running) { Write-Output '게임이 실행 중입니다. 게임을 다시 켜야 새 빌드가 적용됩니다.' }
+if ($running) { Write-Output 'Restart the running game to load the new build.' }

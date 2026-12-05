@@ -9,11 +9,11 @@ function Resolve-SaveSlot([string]$SourceSlot) {
         $slot = Get-ChildItem -LiteralPath $root -Directory -ErrorAction SilentlyContinue |
             Where-Object { $_.Name -ne '_Temp' -and $_.Name -notlike 'elinlab_*' -and (Test-Path (Join-Path $_.FullName 'game.txt')) } |
             Sort-Object LastWriteTime -Descending | Select-Object -First 1
-        if (!$slot) { throw "세이브를 찾지 못했습니다. -SourceSlot <세이브 폴더>를 지정하세요. ($root)" }
+        if (!$slot) { throw "No save found under $root. Specify -SourceSlot <save folder>." }
         $SourceSlot = $slot.FullName
     }
     $source = (Resolve-Path -LiteralPath $SourceSlot).Path
-    if (!(Test-Path -LiteralPath "$source/game.txt") -or !(Test-Path -LiteralPath "$source/index.txt")) { throw '압축되지 않은 로컬 세이브 폴더가 필요합니다.' }
+    if (!(Test-Path -LiteralPath "$source/game.txt") -or !(Test-Path -LiteralPath "$source/index.txt")) { throw 'An uncompressed local save folder is required.' }
     return $source
 }
 
@@ -24,7 +24,7 @@ function New-QaPlayer([string]$Game, [string]$Source, [string]$Dll, [string]$Pre
         $Dll = Join-Path $repo 'scripts/out/ElinDevTools.dll'
         if (!(Test-Path -LiteralPath $Dll)) { $Dll = Join-Path $Game 'Package/ElinDevTools/ElinDevTools.dll' }
     }
-    if (!(Test-Path -LiteralPath $Dll)) { throw "검사할 DLL이 없습니다: $Dll" }
+    if (!(Test-Path -LiteralPath $Dll)) { throw "DLL to check was not found: $Dll" }
     $q = Join-Path $env:LOCALAPPDATA ("ElinDevTools/$Prefix-" + (Get-Date -Format 'MMdd-HHmmss') + '-' + [guid]::NewGuid().ToString('N').Substring(0, 6))
     $player = Join-Path $q 'Player'
     New-Item -ItemType Directory -Force "$q/Save", "$player/ElinLabPlayer_Data", "$player/BepInEx", "$player/Package/ElinDevTools" | Out-Null
@@ -63,7 +63,7 @@ function Add-QaFixture([string]$Game, [string]$Player, [string]$Source, [string]
     $csc = Get-Csc
     $refs = Get-GameReferences $Game
     & dotnet $csc -nologo -target:library -nostdlib+ -langversion:latest "-out:$Player/BepInEx/plugins/$Name.dll" @($refs | ForEach-Object { "-r:$($_.FullName)" }) $Source
-    if ($LASTEXITCODE) { throw '검사용 플러그인을 빌드하지 못했습니다.' }
+    if ($LASTEXITCODE) { throw 'Could not build the QA plugin.' }
 }
 
 # Detach every link into the game install before the disposable folder is left on disk or deleted.
@@ -79,7 +79,7 @@ function Remove-QaLinks([string]$Player) {
 # Removes the heavy parts (player copy, save copy) of a finished run and keeps logs and screenshots.
 function Clear-QaRun([string]$Root) {
     $left = @(Get-ChildItem -LiteralPath $Root -Recurse -Force -Attributes ReparsePoint -ErrorAction SilentlyContinue)
-    if ($left.Count -gt 0) { Write-Warning "링크가 남아 있어 정리를 건너뜁니다: $Root"; return }
+    if ($left.Count -gt 0) { Write-Warning "Links remain, skipping cleanup of $Root"; return }
     foreach ($name in 'Player', 'Save') {
         $path = Join-Path $Root $name
         if (Test-Path -LiteralPath $path) { Remove-Item -LiteralPath $path -Recurse -Force }

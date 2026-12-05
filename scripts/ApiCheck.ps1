@@ -9,7 +9,7 @@ $ErrorActionPreference = 'Stop'
 $game = Get-ElinRoot $GameRoot
 $repo = Get-RepoRoot
 if (!$Dll) { $Dll = Join-Path $repo 'scripts/out/ElinDevTools.dll' }
-if (!(Test-Path -LiteralPath $Dll)) { throw "검사할 DLL이 없습니다: $Dll" }
+if (!(Test-Path -LiteralPath $Dll)) { throw "DLL to check was not found: $Dll" }
 Import-Cecil $game
 $managed = Join-Path $game 'Elin_Data/Managed'
 $resolver = [Mono.Cecil.DefaultAssemblyResolver]::new()
@@ -88,14 +88,14 @@ try {
         if ($entry.kind -eq 'method' -and $entry.unique) {
             # The source finds this method by name alone; a second overload makes that lookup ambiguous.
             $overloads = @($owner.Methods | Where-Object { $_.Name -eq $entry.member }).Count
-            if ($overloads -gt 1) { $problems.Add([pscustomobject]@{ Source = 'touchpoint'; Kind = 'overload'; Target = "$where 오버로드 ${overloads}개"; UsedIn = $entry.usedIn }) }
+            if ($overloads -gt 1) { $problems.Add([pscustomobject]@{ Source = 'touchpoint'; Kind = 'overload'; Target = "$where has $overloads overloads"; UsedIn = $entry.usedIn }) }
         }
         if ($entry.kind -eq 'method' -and $entry.params) {
             # Harmony binds patch arguments by parameter NAME, so a rename breaks the patch.
             $names = @($found.Parameters | ForEach-Object Name)
             foreach ($need in $entry.params) {
                 if ($names -notcontains $need) {
-                    $problems.Add([pscustomobject]@{ Source = 'touchpoint'; Kind = 'parameter'; Target = "$where($($names -join ', ')) 에 '$need' 없음"; UsedIn = $entry.usedIn })
+                    $problems.Add([pscustomobject]@{ Source = 'touchpoint'; Kind = 'parameter'; Target = "$where($($names -join ', ')) is missing '$need'"; UsedIn = $entry.usedIn })
                 }
             }
         }
@@ -106,10 +106,10 @@ try {
     foreach ($m in $loaded.Values) { if ($m) { $m.Dispose() } }
 }
 $info = Get-GameInfo $game
-Write-Output "게임        $($info.VersionText) ($($info.Version))  Elin.dll MVID $($info.Mvid)"
-Write-Output "검사한 DLL  $Dll"
-Write-Output "컴파일 참조 ${referenceCount}개, 이름 기반 연결 ${touchCount}개 검사"
-if ($problems.Count -eq 0) { Write-Output '결과        문제 없음'; exit 0 }
-Write-Output "결과        문제 $($problems.Count)건"
+Write-Output "Game        $($info.VersionText) ($($info.Version))  Elin.dll MVID $($info.Mvid)"
+Write-Output "Checked DLL  $Dll"
+Write-Output "Checked $referenceCount compiled references and $touchCount named targets"
+if ($problems.Count -eq 0) { Write-Output 'Result      No issues'; exit 0 }
+Write-Output "Result      $($problems.Count) issues"
 if (!$Quiet) { $problems | Sort-Object Source, Target | Format-Table Source, Kind, Target, UsedIn -AutoSize -Wrap | Out-String -Width 220 | Write-Output }
 exit 1
