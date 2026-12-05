@@ -38,6 +38,20 @@ try {
         $code = $LASTEXITCODE
     } finally { Pop-Location }
     if ($code -ne 0 -or $output -match '(?im)^\s*ERROR!' -or $output -notmatch '(?im)^\s*Success\.(?:\s|$)') {
+        # Steam's logs may contain account details and signed URLs. Report only known stage names.
+        $progress = [regex]::Matches($output, 'Preparing update|Preparing content|Uploading content|Uploading preview image|Committing update').Value
+        if ($progress) { Write-Output ("SteamCMD progress: " + (($progress | Select-Object -Unique) -join ', ')) }
+        $steamRoot = Split-Path $client
+        $stages = 'Upload starting for workshop item|Failed to initialize depotID \d+ build|Building file listing|Uploading new manifest|Success! New manifestID|Uploaded new content|Reverting to previous content|Upload finished for workshop item'
+        foreach ($log in 'workshopbuilds/depot_build_2135150.log', 'logs/workshop_log.txt') {
+            $path = Join-Path $steamRoot $log
+            if (Test-Path -LiteralPath $path) {
+                $events = Select-String -LiteralPath $path -Pattern $stages -AllMatches
+                foreach ($stage in ($events.Matches.Value | Select-Object -Unique)) {
+                    if ($stage) { Write-Output "Steam ($log): $stage" }
+                }
+            }
+        }
         $reason = [regex]::Match($output, '(?im)ERROR! Failed to update workshop item \(([A-Za-z0-9 _-]+)\)').Groups[1].Value
         throw "SteamCMD did not confirm the Workshop update (exit $code). $reason"
     }
