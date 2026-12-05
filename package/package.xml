@@ -5,6 +5,7 @@
   <author>HolyHamster</author>
   <version>0.23.362</version>
   <loadPriority>100</loadPriority>
+  <tags>Utility,Cheat</tags>
   <description>Elin Kit is an in-game editor for spawning items, building on the map and testing cheats as you play. Open it from the Esc menu.
 
 • Pick an item or character from the visual browser and place it on the map. Drag to paint floors or walls. Walls connect to their neighbors automatically.
