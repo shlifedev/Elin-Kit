@@ -1,0 +1,12 @@
+# build and packaging output
+out/
+dist/
+# this PC's game location override
+elin.local.json
+# local key reservations and temporary workshop artwork
+/package/reserved-keys.txt
+/assets/workshop-logos/
+# editor and OS noise
+.vs/
+*.user
+Thumbs.db

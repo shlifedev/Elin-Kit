@@ -1,0 +1,4 @@
+gate
+checkreset
+scenario
+cmd|activity.balance

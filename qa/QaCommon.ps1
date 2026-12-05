@@ -1,0 +1,125 @@
+# Shared setup for the QA scripts: an isolated copy of the player that loads the build under test.
+# Everything is created under %LOCALAPPDATA%/ElinDevTools/<prefix>-*; the real save is only read.
+. "$PSScriptRoot/../tools/Common.ps1"
+
+function Resolve-SaveSlot([string]$SourceSlot) {
+    if (!$SourceSlot) {
+        $root = Join-Path $env:USERPROFILE 'AppData/LocalLow/Lafrontier/Elin/Save'
+        # Default: the most recently written ordinary slot. Experiment clones and _Temp are skipped.
+        $slot = Get-ChildItem -LiteralPath $root -Directory -ErrorAction SilentlyContinue |
+            Where-Object { $_.Name -ne '_Temp' -and $_.Name -notlike 'elinlab_*' -and (Test-Path (Join-Path $_.FullName 'game.txt')) } |
+            Sort-Object LastWriteTime -Descending | Select-Object -First 1
+        if (!$slot) { throw "세이브를 찾지 못했습니다. -SourceSlot <세이브 폴더>를 지정하세요. ($root)" }
+        $SourceSlot = $slot.FullName
+    }
+    $source = (Resolve-Path -LiteralPath $SourceSlot).Path
+    if (!(Test-Path -LiteralPath "$source/game.txt") -or !(Test-Path -LiteralPath "$source/index.txt")) { throw '압축되지 않은 로컬 세이브 폴더가 필요합니다.' }
+    return $source
+}
+
+# Builds the disposable player folder and returns its paths.
+function New-QaPlayer([string]$Game, [string]$Source, [string]$Dll, [string]$Prefix) {
+    $repo = Get-RepoRoot
+    if (!$Dll) {
+        $Dll = Join-Path $repo 'out/ElinDevTools.dll'
+        if (!(Test-Path -LiteralPath $Dll)) { $Dll = Join-Path $Game 'Package/ElinDevTools/ElinDevTools.dll' }
+    }
+    if (!(Test-Path -LiteralPath $Dll)) { throw "검사할 DLL이 없습니다: $Dll" }
+    $q = Join-Path $env:LOCALAPPDATA ("ElinDevTools/$Prefix-" + (Get-Date -Format 'MMdd-HHmmss') + '-' + [guid]::NewGuid().ToString('N').Substring(0, 6))
+    $player = Join-Path $q 'Player'
+    New-Item -ItemType Directory -Force "$q/Save", "$player/ElinLabPlayer_Data", "$player/BepInEx", "$player/Package/ElinDevTools" | Out-Null
+    Set-Content "$q/qa.marker" 'Isolated test'
+    Copy-Item -LiteralPath $Source -Destination "$q/Save/fixture" -Recurse
+    foreach ($file in 'config.txt', 'elin.ini', 'version.txt') {
+        $p = Join-Path (Split-Path $Source) $file
+        if (Test-Path -LiteralPath $p) { Copy-Item -LiteralPath $p -Destination "$q/Save" }
+    }
+    Copy-Item -LiteralPath "$Game/Elin.exe" -Destination "$player/ElinLabPlayer.exe"
+    foreach ($n in 'version.json', 'doorstop_config.ini', 'winhttp.dll', 'UnityPlayer.dll') { Copy-Item -LiteralPath "$Game/$n" -Destination $player }
+    foreach ($n in 'User', 'Custom', 'MonoBleedingEdge', 'BepInEx/core', 'BepInEx/patchers') {
+        New-Item -ItemType Junction -Path "$player/$n" -Target "$Game/$n" | Out-Null
+    }
+    # Packages are linked one by one so the build under test can replace the installed one.
+    Get-ChildItem -LiteralPath "$Game/Package" -Directory | Where-Object Name -ne 'ElinDevTools' | ForEach-Object {
+        New-Item -ItemType Junction -Path "$player/Package/$($_.Name)" -Target $_.FullName | Out-Null
+    }
+    Get-ChildItem -LiteralPath "$Game/Package" -File | ForEach-Object { Copy-Item -LiteralPath $_.FullName -Destination "$player/Package" }
+    Copy-Item -LiteralPath $Dll -Destination "$player/Package/ElinDevTools/ElinDevTools.dll"
+    Copy-Item -LiteralPath (Join-Path $repo 'package/package.xml') -Destination "$player/Package/ElinDevTools"
+    $reserved = Join-Path $Game 'Package/ElinDevTools/reserved-keys.txt'
+    if (Test-Path -LiteralPath $reserved) { Copy-Item -LiteralPath $reserved -Destination "$player/Package/ElinDevTools" }
+    Copy-Item -LiteralPath "$Game/BepInEx/config", "$Game/BepInEx/plugins" -Destination "$player/BepInEx" -Recurse
+    Get-ChildItem "$Game/Elin_Data" | Where-Object Name -notin 'boot.config', 'app.info' | ForEach-Object {
+        $target = "$player/ElinLabPlayer_Data/$($_.Name)"
+        if ($_.PSIsContainer) { New-Item -ItemType Junction -Path $target -Target $_.FullName | Out-Null }
+        else { New-Item -ItemType HardLink -Path $target -Target $_.FullName | Out-Null }
+    }
+    Get-Content "$Game/Elin_Data/boot.config" | Where-Object { $_ -notmatch 'single-instance' } | Set-Content -Encoding ascii "$player/ElinLabPlayer_Data/boot.config"
+    Copy-Item -LiteralPath "$Game/Elin_Data/app.info" -Destination "$player/ElinLabPlayer_Data/app.info"
+    [pscustomobject]@{ Root = $q; Player = $player; Dll = $Dll }
+}
+
+function Add-QaFixture([string]$Game, [string]$Player, [string]$Source, [string]$Name) {
+    $csc = Get-Csc
+    $refs = Get-GameReferences $Game
+    & dotnet $csc -nologo -target:library -nostdlib+ -langversion:latest "-out:$Player/BepInEx/plugins/$Name.dll" @($refs | ForEach-Object { "-r:$($_.FullName)" }) $Source
+    if ($LASTEXITCODE) { throw '검사용 플러그인을 빌드하지 못했습니다.' }
+}
+
+# Detach every link into the game install before the disposable folder is left on disk or deleted.
+# Never delete a QA folder recursively while junctions are still attached.
+function Remove-QaLinks([string]$Player) {
+    $mounts = @(Get-ChildItem -LiteralPath $Player -Directory) + @(Get-ChildItem -LiteralPath "$Player/BepInEx" -Directory) +
+        @(Get-ChildItem -LiteralPath "$Player/ElinLabPlayer_Data" -Directory) + @(Get-ChildItem -LiteralPath "$Player/Package" -Directory)
+    foreach ($mount in $mounts) {
+        if ($mount.LinkType -eq 'Junction') { [IO.Directory]::Delete($mount.FullName, $false) }
+    }
+}
+
+# Removes the heavy parts (player copy, save copy) of a finished run and keeps logs and screenshots.
+function Clear-QaRun([string]$Root) {
+    $left = @(Get-ChildItem -LiteralPath $Root -Recurse -Force -Attributes ReparsePoint -ErrorAction SilentlyContinue)
+    if ($left.Count -gt 0) { Write-Warning "링크가 남아 있어 정리를 건너뜁니다: $Root"; return }
+    foreach ($name in 'Player', 'Save') {
+        $path = Join-Path $Root $name
+        if (Test-Path -LiteralPath $path) { Remove-Item -LiteralPath $path -Recurse -Force }
+    }
+}
+
+if (!('ElinLabQa.Win' -as [type])) {
+    Add-Type -Namespace ElinLabQa -Name Win -MemberDefinition @'
+public delegate bool EnumProc(System.IntPtr hwnd, System.IntPtr lParam);
+[DllImport("user32.dll")] public static extern bool EnumWindows(EnumProc callback, System.IntPtr lParam);
+[DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(System.IntPtr hwnd, out uint pid);
+[DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern int GetClassName(System.IntPtr hwnd, System.Text.StringBuilder name, int max);
+[DllImport("user32.dll")] public static extern bool SetWindowPos(System.IntPtr hwnd, System.IntPtr after, int x, int y, int cx, int cy, uint flags);
+[DllImport("user32.dll")] public static extern bool ShowWindow(System.IntPtr hwnd, int command);
+[DllImport("user32.dll")] public static extern bool IsWindowVisible(System.IntPtr hwnd);
+public static System.IntPtr Find(uint pid) {
+    System.IntPtr found = System.IntPtr.Zero;
+    EnumWindows((h, l) => { uint p; GetWindowThreadProcessId(h, out p); if (p != pid) return true;
+        var sb = new System.Text.StringBuilder(64); GetClassName(h, sb, 64);
+        if (sb.ToString() == "UnityWndClass") { found = h; return false; } return true; }, System.IntPtr.Zero);
+    return found;
+}
+'@
+}
+
+# A hidden Unity window neither renders nor runs OnGUI. Park it off-screen and show it without
+# activating, so it draws normally and never takes focus. The player applies the hidden start
+# state once more when it finishes booting, so keep re-showing it until the process exits.
+function Wait-QaPlayer($Process, [int]$TimeoutSeconds, [int]$WindowX = -6000, [int]$WindowY = -6000, [switch]$Render) {
+    $deadline = (Get-Date).AddSeconds($TimeoutSeconds)
+    while (!$Process.HasExited -and (Get-Date) -lt $deadline) {
+        if ($Render) {
+            $hwnd = [ElinLabQa.Win]::Find([uint32]$Process.Id)
+            if ($hwnd -ne [IntPtr]::Zero -and ![ElinLabQa.Win]::IsWindowVisible($hwnd)) {
+                [void][ElinLabQa.Win]::SetWindowPos($hwnd, [IntPtr]1, $WindowX, $WindowY, 0, 0, 0x0011)   # HWND_BOTTOM, NOSIZE|NOACTIVATE
+                [void][ElinLabQa.Win]::ShowWindow($hwnd, 4)                                               # SW_SHOWNOACTIVATE
+            }
+        }
+        Start-Sleep -Milliseconds 150
+    }
+    if (!$Process.HasExited) { $Process.Kill(); return $false }
+    return $true
+}

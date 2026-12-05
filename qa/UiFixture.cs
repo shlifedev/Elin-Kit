@@ -1,0 +1,255 @@
+using System;
+using System.IO;
+using System.Collections;
+using System.Linq;
+using System.Reflection;
+using BepInEx;
+using HarmonyLib;
+using UnityEngine;
+
+// Screenshot driver for the editor interface. Runs only in the isolated player that
+// UiShots.ps1 prepares; every step goes through Lab.Automate so screens come from real code paths.
+[BepInPlugin("local.elin.devtools.uishots","Elin Kit UI shots","1.0.0")]
+public sealed class UiFixture : BaseUnityPlugin {
+    static string root;
+    string[] script;
+    int line,waitUntil;
+    bool busy,loading;
+    object lab;
+    [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool PostMessage(IntPtr hwnd,uint msg,IntPtr w,IntPtr l);
+    [System.Runtime.InteropServices.DllImport("user32.dll")] static extern uint MapVirtualKey(uint code,uint kind);
+    delegate bool EnumProc(IntPtr hwnd,IntPtr l);
+    [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool EnumWindows(EnumProc cb,IntPtr l);
+    [System.Runtime.InteropServices.DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr hwnd,out uint pid);
+    [System.Runtime.InteropServices.DllImport("user32.dll",CharSet=System.Runtime.InteropServices.CharSet.Unicode)] static extern int GetClassName(IntPtr hwnd,System.Text.StringBuilder name,int max);
+    readonly System.Collections.Generic.Queue<Action> pending=new System.Collections.Generic.Queue<Action>();
+    IntPtr window;
+    IntPtr Window() {
+        if(window!=IntPtr.Zero)return window;
+        uint me=(uint)System.Diagnostics.Process.GetCurrentProcess().Id;
+        EnumWindows((h,l)=>{GetWindowThreadProcessId(h,out uint pid);if(pid!=me)return true;
+            var sb=new System.Text.StringBuilder(64);GetClassName(h,sb,64);if(sb.ToString()=="UnityWndClass"){window=h;return false;}return true;},IntPtr.Zero);
+        return window;
+    }
+    // Synthetic input goes through the player's own window procedure, one message per frame.
+    void Post(uint msg,int w,int x,int y)=>pending.Enqueue(()=>PostMessage(Window(),msg,(IntPtr)w,(IntPtr)((y<<16)|(x&0xFFFF))));
+    void Idle(int frames=1){for(int i=0;i<frames;i++)pending.Enqueue(()=>{});}
+    void Mouse(string kind,int x,int y,int x2=0,int y2=0) {
+        const uint MOVE=0x200,LDOWN=0x201,LUP=0x202,RDOWN=0x204,RUP=0x205;
+        Post(MOVE,0,x,y);Idle(2);
+        switch(kind) {
+            case "move": break;
+            case "click": Post(LDOWN,1,x,y);Idle();Post(LUP,0,x,y);break;
+            case "rclick": Post(RDOWN,2,x,y);Idle();Post(RUP,0,x,y);break;
+            case "middle": Post(0x207,16,x,y);Idle();Post(0x208,0,x,y);break;
+            case "dbl": Post(LDOWN,1,x,y);Idle();Post(LUP,0,x,y);Idle();Post(LDOWN,1,x,y);Idle();Post(LUP,0,x,y);break;
+            case "drag":
+                Post(LDOWN,1,x,y);Idle();
+                for(int i=1;i<=8;i++){Post(MOVE,1,x+(x2-x)*i/8,y+(y2-y)*i/8);Idle();}
+                Post(LUP,0,x2,y2);break;
+        }
+        Idle(2);
+    }
+    MethodInfo automate;
+    Rect PanelBounds(string field)=>(Rect)AccessTools.Field(lab.GetType(),field).GetValue(lab);
+    Rect savedFirst,savedSecond;
+    ContentConfigInput inputSettings;
+    int originUid;
+    Point originPos;
+    public void Awake() {
+        root=Environment.GetEnvironmentVariable("ELIN_LAB_UISHOTS");
+        if(string.IsNullOrEmpty(root)){enabled=false;return;}
+        if(!Path.IsPathRooted(root)||!File.Exists(Path.Combine(root,"qa.marker")))throw new Exception("Missing isolated fixture");
+        var h=new Harmony("local.elin.devtools.uishots");
+        foreach(string suffix in new[]{"RootData","RootSave","RootSaveCloud"})
+            h.Patch(AccessTools.PropertyGetter(typeof(CorePath),suffix),prefix:new HarmonyMethod(typeof(UiFixture),nameof(Redirect)));
+        foreach(string name in new[]{"GetAchievement","ResetAchievement","ResetAllAchievement"})
+            h.Patch(AccessTools.Method(typeof(Steam),name),prefix:new HarmonyMethod(typeof(UiFixture),nameof(Skip)));
+        Application.runInBackground=true;
+        script=File.ReadAllLines(Path.Combine(root,"script.txt")).Where(l=>l.Trim().Length>0&&!l.StartsWith("#")).ToArray();
+        Report("START "+script.Length+" steps  save="+CorePath.RootSave);
+    }
+    static bool Skip()=>false;
+    static bool Redirect(MethodBase __originalMethod,ref string __result) {
+        string sub=__originalMethod.Name=="get_RootData"?"":__originalMethod.Name=="get_RootSave"?"Save":"Cloud Save";
+        __result=Path.Combine(root,sub).TrimEnd('/','\\')+"/";return false;
+    }
+    static void Report(string s){File.AppendAllText(Path.Combine(root,"ui.log"),DateTime.Now.ToString("HH:mm:ss")+"  "+s+"\n");}
+    void End(string result){Report(result);enabled=false;Application.Quit();}
+    void Update() {
+        if(Time.realtimeSinceStartup>420){End("FAIL timed out at line "+line);return;}
+        if(pending.Count>0){pending.Dequeue()();return;}
+        if(busy||Time.frameCount<waitUntil||!EClass.core||!EClass.core.initialized)return;
+        try {
+            if(lab==null) {
+                var type=AccessTools.TypeByName("ElinDevTools.Lab");
+                lab=type==null?null:AccessTools.Field(type,"Instance").GetValue(null);
+                if(lab==null)return;
+                automate=AccessTools.Method(type,"Automate");
+                if(automate==null)throw new Exception("Lab.Automate missing");
+                waitUntil=Time.frameCount+30;return;
+            }
+            if(loading) {
+                if(!EClass.core.IsGameStarted||EClass.game.isLoading||EClass.game.activeZone?.map==null)return;
+                loading=false;waitUntil=Time.frameCount+90;Report("WORLD "+EClass._zone.Name);return;
+            }
+            if(line>=script.Length){End("PASS");return;}
+            string step=script[line++];var p=step.Split('|');
+            switch(p[0]) {
+                case "wait": waitUntil=Time.frameCount+int.Parse(p[1]);break;
+                case "load": Game.Load("fixture",false);loading=true;waitUntil=Time.frameCount+30;break;
+                case "language": EClass.core.SetLang(p[1]);break;
+                case "reload-kit-prefs": {
+                    var prefs=AccessTools.Field(lab.GetType(),"prefs").GetValue(lab);
+                    AccessTools.Field(prefs.GetType(),"LanguageOverride").SetValue(prefs,null);
+                    AccessTools.Method(lab.GetType(),"ReadPreferences").Invoke(lab,null);
+                    break;
+                }
+                case "assert-kit-language": {
+                    var prefs=AccessTools.Field(lab.GetType(),"prefs").GetValue(lab);
+                    var setting=(string)AccessTools.Field(prefs.GetType(),"LanguageOverride").GetValue(prefs)??"auto";
+                    var code=(string)AccessTools.PropertyGetter(AccessTools.TypeByName("ElinDevTools.KitText"),"Code").Invoke(null,null);
+                    if(setting!=p[1] || code!=p[2] || Lang.langCode!=p[3])throw new Exception("Selected "+setting+", kit "+code+", game "+Lang.langCode);
+                    break;
+                }
+                case "assert-language-packs": {
+                    var type=AccessTools.TypeByName("ElinDevTools.KitText");
+                    var choose=AccessTools.Method(type,"SelectLanguage");var display=AccessTools.Method(type,"Display");
+                    foreach(string example in new[]{"DE:Werkzeuge","ES:Herramientas","FR:Outils","PTBR:Ferramentas","RU:Инструменты","TR:Araçlar","VN:Công cụ","ZHTW:工具","custom-lang:Tools"}){
+                        var parts=example.Split(':');choose.Invoke(null,new object[]{parts[0]});
+                        if((string)display.Invoke(null,new object[]{"도구"})!=parts[1])throw new Exception("Catalog "+example);
+                    }
+                    choose.Invoke(null,new object[]{Lang.langCode});
+                    Report("Community catalogs and English fallback loaded");break;
+                }
+                case "assert-text": {
+                    var type=AccessTools.TypeByName("ElinDevTools.KitText");
+                    string value=(string)AccessTools.Method(type,"Display").Invoke(null,new object[]{p[1]});
+                    if(value!=p[2])throw new Exception("UI text: "+p[1]+" -> "+value+" (expected "+p[2]+")");
+                    Report("LANG "+Lang.langCode+"  "+p[1]+" -> "+value);break;
+                }
+                case "click-kit-entry": {
+                    var menu=EClass.ui.contextMenu.currentMenu;
+                    var row=menu?menu.GetComponentsInChildren<UIContextMenuItem>().SingleOrDefault(i=>i.textName.text=="Elin Kit"):null;
+                    if(!row)throw new Exception("Missing native Elin Kit system-menu entry");
+                    row.button.onClick.Invoke();break;
+                }
+                case "input-settings": {
+                    var config=EClass.ui.AddLayer<LayerConfig>();
+                    inputSettings=(ContentConfigInput)config.windows[0].SwitchContent(3);
+                    break;
+                }
+                case "pick-kit-key": {
+                    var row=inputSettings.listMenu.GetComponentsInChildren<ItemKeymap>().Single(i=>i.text.text=="Elin Kit");
+                    row.buttonKey.onClick.Invoke();break;
+                }
+                case "scroll-to-kit-key": {
+                    var row=inputSettings.listMenu.GetComponentsInChildren<ItemKeymap>().Single(i=>i.text.text=="Elin Kit");
+                    foreach(var scroll in row.GetComponentsInParent<UnityEngine.UI.ScrollRect>()) {
+                        if(!scroll.vertical || !scroll.content)continue;
+                        Canvas.ForceUpdateCanvases();
+                        var viewport=scroll.viewport?scroll.viewport:(RectTransform)scroll.transform;
+                        var bounds=RectTransformUtility.CalculateRelativeRectTransformBounds(viewport,scroll.content);
+                        var item=RectTransformUtility.CalculateRelativeRectTransformBounds(viewport,row.transform);
+                        float hidden=bounds.size.y-viewport.rect.height;
+                        if(hidden>0)scroll.verticalNormalizedPosition=Mathf.Clamp01(scroll.verticalNormalizedPosition+(item.center.y-viewport.rect.center.y)/hidden);
+                    }
+                    break;
+                }
+                case "assert-binding": {
+                    var key=(KeyCode)AccessTools.Field(lab.GetType(),"menuKey").GetValue(lab);
+                    if(key.ToString()!=p[1])throw new Exception("Menu key: "+key);
+                    Report("KEY "+key);break;
+                }
+                case "assert-kit-visible": {
+                    bool shown=(bool)AccessTools.Field(lab.GetType(),"visible").GetValue(lab);
+                    if(shown!=(p[1]=="1"))throw new Exception("Kit visible="+shown);
+                    break;
+                }
+                case "close-layer": EClass.ui.GetTopLayer().Close();break;
+                case "shot": busy=true;StartCoroutine(Capture(p[1]));break;
+                case "mouse": Mouse(p[1],int.Parse(p[2]),int.Parse(p[3]),p.Length>4?int.Parse(p[4]):0,p.Length>5?int.Parse(p[5]):0);break;
+                case "key": {
+                    int vk=int.Parse(p[1]),flags=1|((int)MapVirtualKey((uint)vk,0)<<16);
+                    pending.Enqueue(()=>PostMessage(Window(),0x100,(IntPtr)vk,(IntPtr)flags));Idle(3);
+                    pending.Enqueue(()=>PostMessage(Window(),0x101,(IntPtr)vk,(IntPtr)(flags|unchecked((int)0xc0000000))));Idle(3);break;
+                }
+                case "system-menu": HotItemContext.Show("system",new Vector2(Screen.width*.45f,Screen.height*.6f));break;
+                case "mousepos": Report("mousepos  "+Input.mousePosition+"  focused="+Application.isFocused);break;
+                case "gesture": {
+                    int[] PointFor(string spec) => ((string)automate.Invoke(lab,new object[]{"dockpoint|"+spec.Replace(':','|')})).Split(',').Select(int.Parse).ToArray();
+                    var from=PointFor(p[2]);var to=p.Length>3?PointFor(p[3]):from;
+                    Report(step+" "+string.Join(",",from)+" -> "+string.Join(",",to));
+                    Mouse(p[1],from[0],from[1],to[0],to[1]);break;
+                }
+                case "remember-origin": originUid=EClass._zone.uid;originPos=EClass.pc.pos.Copy();break;
+                case "assert-side-layout": {
+                    var first=PanelBounds("primaryRect");var second=PanelBounds("secondaryRect");var map=PanelBounds("viewRect");
+                    bool stacked=p[1]=="rows";
+                    bool meet=stacked?first.x==second.x && first.width==second.width && first.yMax==second.y:
+                        first.y==second.y && first.height==second.height && first.xMax==second.x;
+                    if(!meet || first.width<=0 || second.width<=0 || map.width<=0 || second.xMax!=map.x)
+                        throw new Exception("Layout "+p[1]+" first="+first+" second="+second+" map="+map);
+                    break;
+                }
+                case "remember-columns": savedFirst=PanelBounds("primaryRect");savedSecond=PanelBounds("secondaryRect");break;
+                case "assert-column-delta": {
+                    var first=PanelBounds("primaryRect");var second=PanelBounds("secondaryRect");
+                    int delta=int.Parse(p[1]);
+                    if(Mathf.Abs(first.width-savedFirst.width-delta)>1 || Mathf.Abs(second.width-savedSecond.width+delta)>1)
+                        throw new Exception("Column resize "+savedFirst+" / "+savedSecond+" -> "+first+" / "+second);
+                    Report("Column widths "+first.width+" / "+second.width);
+                    break;
+                }
+                case "roundtrip-layout":
+                    foreach(var method in new[]{"SavePreferences","ResetDockLayout","ReadPreferences"})
+                        AccessTools.Method(lab.GetType(),method).Invoke(lab,null);
+                    break;
+                case "save-fixture":
+                    if(Game.id!="fixture" || !EClass.game.Save(false,true))throw new Exception("Fixture save failed");
+                    break;
+                case "assert-origin":
+                    if(EClass._zone.uid!=originUid || !EClass.pc.pos.Equals(originPos))throw new Exception("Return did not restore the departure position: "+EClass.pc.pos+" / "+originPos);
+                    break;
+                case "assert-flat": {
+                    var map=EClass._map;
+                    if(!EClass._zone.IsInstance || map.bounds.Width!=41 || map.bounds.Height!=41)throw new Exception("Unexpected test field");
+                    for(int x=map.bounds.x;x<=map.bounds.maxX;x++)for(int z=map.bounds.z;z<=map.bounds.maxZ;z++) {
+                        var c=map.cells[x,z];
+                        if(c.height!=0 || c._floor!=40 || c.HasBlock || c.obj!=0)throw new Exception("Uneven or occupied terrain at "+x+","+z);
+                    }
+                    break;
+                }
+                case "wall-brush": {
+                    var wall=EClass.sources.blocks.rows.First(r=>r.id>0 && r.tileType.IsWall);
+                    automate.Invoke(lab,new object[]{"asset|block|"+wall.id});
+                    Report("wall brush "+wall.id+" "+wall.GetName());break;
+                }
+                case "assert-wall": {
+                    var c=EClass._map.cells[EClass.pc.pos.x+int.Parse(p[1]),EClass.pc.pos.z+int.Parse(p[2])];
+                    int expected=int.Parse(p[3]);
+                    if(expected<0 ? c.HasBlock : !c.HasBlock || c.blockDir!=expected)throw new Exception("Wrong wall at "+step+" actual="+c._block+"/"+c.blockDir);
+                    break;
+                }
+                case "assert-living":
+                    if(EClass.pc.isDead || EClass._map.charas.Count(c=>c.id==p[1] && c.IsAliveInCurrentZone)!=int.Parse(p[2]))throw new Exception("Wrong survivors: "+step);
+                    break;
+                default:
+                    string result;
+                    try { result=(string)automate.Invoke(lab,new object[]{step}); }
+                    catch(TargetInvocationException e) { result="ERROR "+e.InnerException; }
+                    Report(step+"  =>  "+result);
+                    waitUntil=Time.frameCount+3;break;
+            }
+        } catch(Exception e) { End("FAIL "+e); }
+    }
+    IEnumerator Capture(string name) {
+        yield return null;yield return null;yield return new WaitForEndOfFrame();
+        var prior=RenderTexture.active;
+        var texture=new Texture2D(Screen.width,Screen.height,TextureFormat.RGB24,false);
+        try {
+            RenderTexture.active=null;texture.ReadPixels(new Rect(0,0,Screen.width,Screen.height),0,0);texture.Apply();
+            File.WriteAllBytes(Path.Combine(root,name+".png"),texture.EncodeToPNG());Report("SHOT "+name+"  "+Screen.width+"x"+Screen.height);
+        } finally { RenderTexture.active=prior;Destroy(texture);busy=false; }
+    }
+}

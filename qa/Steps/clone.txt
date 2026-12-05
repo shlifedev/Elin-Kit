@@ -1,0 +1,10 @@
+gate
+checkcoin
+cmd|ct.item.create|torch|3||pc
+cmd|test.place|torch
+checkitems
+cmd|ct.actor.create|putty|2
+cmd|ct.actor.list|5
+combat
+cmd|render.adjust|2|1|0.6|0.5|-0.1|0.3
+cmd|render.capture

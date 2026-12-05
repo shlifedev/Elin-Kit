@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Meta>
+  <title>Elin Kit - Editor &amp; Cheat</title>
+  <id>ElinKit</id>
+  <author>HolyHamster</author>
+  <version>0.1.0</version>
+  <loadPriority>100</loadPriority>
+  <description>Elin Kit is an in-game editor for spawning items, building on the map and testing cheats as you play. Open it from the Esc menu.
+
+• Pick an item or character from the visual browser and place it on the map. Drag to paint floors or walls. Walls connect to their neighbors automatically.
+• Open Cheats to visit a flat test map, heal, or defeat every enemy on the current map. A separate command defeats every character except the player, including allies and residents.
+• Set a checkpoint in a copy of your save, then restore it to try a different approach. Inspect characters and tiles, compare rendering settings, or replay a recorded test.
+
+Set a shortcut in Settings → Input. The editor follows the game language by default. Use the flag menu in the upper right to choose from 12 languages. Tested with Elin EA 23.362 Patch 1.</description>
+</Meta>

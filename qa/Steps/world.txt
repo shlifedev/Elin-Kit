@@ -1,0 +1,8 @@
+cmd|render.export
+cmd|render.restore
+floor
+cmd|area.prepare|1|1|1|
+cmd|area.apply
+cmd|world.weather.inspect
+save
+load
