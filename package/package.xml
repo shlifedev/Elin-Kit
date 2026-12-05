@@ -6,11 +6,59 @@
   <version>0.23.362</version>
   <loadPriority>100</loadPriority>
   <tags>Utility,Cheat</tags>
-  <description>Elin Kit is an in-game editor for spawning items, building on the map and testing cheats as you play. Open it from the Esc menu.
+  <description>An editor that opens inside Elin. Spawn items and monsters from a visual list, rebuild the map, and edit characters and the state of the world.
 
-• Pick an item or character from the visual browser and place it on the map. Drag to paint floors or walls. Walls connect to their neighbors automatically.
-• Open Cheats to visit a flat test map, heal, or defeat every enemy on the current map. A separate command defeats every character except the player, including allies and residents.
-• Set a checkpoint in a copy of your save, then restore it to try a different approach. Inspect characters and tiles, compare rendering settings, or replay a recorded test.
+[h2]Spawn and place[/h2]
+[list]
+[*]Search a visual list of items, characters, furniture, floors, and walls, then spawn them
+[*]Set material, quantity, blessing, and enhancement level
+[*]Cast spells, apply status effects, play visual effects and sounds
+[/list]
 
-Set a shortcut in Settings → Input. The editor follows the game language by default. Use the flag menu in the upper right to choose from 12 languages. Tested with Elin EA 23.362 Patch 1.</description>
+[h2]Map[/h2]
+[list]
+[*]Paint and erase floors, walls, and objects
+[*]An empty flat map for testing builds
+[*]Jump straight to any zone or tile
+[/list]
+
+[h2]Characters and items[/h2]
+[list]
+[*]Edit level, HP/MP, race, job, feats, status effects, and affinity
+[*]Recruit, kill, or delete
+[*]List every character, item, and bag's contents in the current zone
+[/list]
+
+[h2]Cheats[/h2]
+[list]
+[*]Full heal, add Orens
+[*]Skip time, change the weather
+[*]Kill enemies only, or everyone except the player
+[/list]
+
+[h2]Inspect and change the world[/h2]
+[list]
+[*]Quests, zone events, faith
+[*]Home and residents, policies and research, shops and economy, factions
+[*]Combat and spell tests, crafting, farming, fishing, dungeons, minigames
+[/list]
+
+[h2]Save protection[/h2]
+[list]
+[*]Experiment on a clone of your save while the original stays untouched
+[*]Save and restore checkpoints
+[/list]
+
+[h2]Other[/h2]
+[list]
+[*]Browse the game data tables
+[*]Console for game warnings and exceptions
+[*]Compare rendering settings, record actions and replay them as tests
+[/list]
+
+[hr][/hr]
+[b]Languages[/b]: English, Japanese, Simplified Chinese, Traditional Chinese, Korean, German, Spanish, French, Brazilian Portuguese, Russian, Turkish, Vietnamese (follows your game language)
+[b]Open[/b]: Esc → Elin Kit
+[b]Shortcut[/b]: Settings → Input → Elin Kit
+[b]Tested with[/b]: Elin EA 23.362 Patch 1</description>
 </Meta>
