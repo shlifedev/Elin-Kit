@@ -28,7 +28,6 @@ try {
     "appid"           "2135150"
     "publishedfileid" "$ItemId"
     "contentfolder"   "$folder"
-    "previewfile"     "$folder/preview.jpg"
     "changenote"      "GitHub main $Revision"
 }
 "@ | Set-Content -LiteralPath $manifest -Encoding utf8NoBOM
