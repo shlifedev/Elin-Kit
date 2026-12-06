@@ -78,7 +78,7 @@ From the SteamCMD directory, the GitHub CLI can set the secret directly without 
 
 ```powershell
 [Convert]::ToBase64String([IO.File]::ReadAllBytes((Resolve-Path 'config/config.vdf').Path)) |
-    gh secret set STEAM_CONFIG_VDF_BASE64 --repo shlifedev/Elin-Kit --env steam-workshop
+    gh secret set STEAM_CONFIG_VDF_BASE64 --repo shlifedev/Ham-Elin-Mods --env steam-workshop
 ```
 
 The config contains a login token. Keep it out of Git, build artifacts and support messages. If Steam expires or revokes the session, repeat the login and replace the secret. A run that starts before setup is complete reports which settings to configure.

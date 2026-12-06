@@ -78,6 +78,6 @@ In the bottom scenario tab, turn on recording to capture actions from the browse
 - On Windows, the game data directory is `%USERPROFILE%/AppData/LocalLow/Lafrontier/Elin`. Under its `ElinDevTools/` folder, `workspace.json` stores layouts, favorites and scenarios, `run-*.json` stores reports, and `captures/` stores comparison images.
 - Shortcut preferences are in `BepInEx/config/local.elin.devtools.cfg`. If a chosen key later conflicts with another binding, open the editor from Esc and assign a new one.
 - After a game update, check the startup build warning. Use **Data & diagnostics → Settings & mods → Run diagnostics** to identify mismatches. The developer procedure is in `scripts/docs/game-update.md`.
-- With PowerShell 7 and the .NET SDK, run `pwsh scripts/Build.ps1 -Install` from the repository root to build and install. Restart a running game to load the replacement DLL. [Source and developer documentation](https://github.com/shlifedev/Elin-Kit)
+- With PowerShell 7 and the .NET SDK, run `pwsh scripts/Build.ps1 -Install` from the repository root to build and install. Restart a running game to load the replacement DLL. [Source and developer documentation](https://github.com/shlifedev/Ham-Elin-Mods)
 - Icons use the Windows Segoe MDL2 Assets font. Buttons fall back to text when the font is unavailable.
 - The development installation kept the previous 1.0.0 DLL in `%LOCALAPPDATA%\ElinDevTools\backup`.
