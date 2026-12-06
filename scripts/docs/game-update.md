@@ -16,6 +16,20 @@ Elin Kit calls game methods, patches members by name and relies on game data IDs
 
 Read the game version from its `version.json`. A new build of `Elin.dll` has a different module version ID (MVID), even when its displayed version is unchanged. `CheckGameBuild` in `mods/HamElinKit/src/Lab.cs` compares the running MVID with the build-time value and warns on the home screen and in the console. Outside the game, the first line from `pwsh scripts/ApiCheck.ps1` reports the installed version and MVID. A mismatch calls for verification.
 
+## Automatic update check
+
+The **Check Elin updates** workflow (`.github/workflows/elin-update.yml`) runs every hour on GitHub. It reads Elin's Steam build IDs for the `public` and `nightly` branches with `scripts/GetSteamBuilds.ps1`, which logs in to SteamCMD anonymously. A build counts as checked when an issue titled `Elin <branch> build <id>` exists. For each new build, the workflow:
+
+1. installs that build and the current Workshop copy of every mod with the `steam-workshop` login (see the one-time setup in [release.md](release.md#one-time-setup)),
+2. runs `scripts/CompatCheck.ps1`, which is step 1 of the update procedure below on the Workshop DLL players have now, and steps 3 and 4 on a fresh build of `main`,
+3. posts the report on the build's issue. The issue is closed when every check passed and stays open otherwise.
+
+A failing Workshop DLL means players are affected now. A failing source means the code needs repair before the next release. To check a build again, for example after replacing an expired Steam secret, run the workflow from the Actions tab and choose its branch. The new report is added to the existing issue as a comment.
+
+The workflow covers categories A and B. Categories C to F need step 5 and the live checks in step 7 on a PC with the game, Steam and a save. GitHub disables scheduled workflows in a public repository after 60 days without activity; re-enable it on the Actions tab.
+
+`pwsh scripts/CompatCheck.ps1` runs the same checks locally against the installed game. Add `-PublishedRoot <folder>` to also check published DLLs. The folder holds one subfolder per Workshop item ID, as SteamCMD's `steamapps/workshop/content/2135150` does.
+
 ## Compatibility risks
 
 | Category | Reference-build scope | Typical symptom | Check |

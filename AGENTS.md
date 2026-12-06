@@ -47,6 +47,7 @@ Run from the repository root with PowerShell 7 and the .NET SDK.
 ```powershell
 pwsh scripts/Build.ps1              # Compile to scripts/out/ElinDevTools.dll
 pwsh scripts/ApiCheck.ps1           # Check the built DLL against the installed game
+pwsh scripts/CompatCheck.ps1        # Build every mod and check it against the installed game; CI runs it after each game update
 pwsh scripts/qa/Verify.ps1          # Elin Kit command and save isolation tests; expect PASS
 pwsh scripts/qa/UiShots.ps1 -Script scripts/qa/scenarios/update-smoke.txt -Keep
 pwsh scripts/qa/UiShots.ps1 -Script <file> -ExtraMod <Name>   # Load another built mod in the isolated player

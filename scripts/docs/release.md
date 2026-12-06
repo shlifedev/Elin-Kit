@@ -74,6 +74,8 @@ To publish without a change, for example after a game update, use **Actions → 
 
 The workflow declares `contents: write` so that its `GITHUB_TOKEN` can create release tags. A tag ruleset that blocks tag creation by GitHub Actions breaks the release numbering.
 
+The **Check Elin updates** workflow uses the same environment to install each new game build and download the published mods. It logs in only when Steam reports a new build. See [Automatic update check](game-update.md#automatic-update-check).
+
 From the SteamCMD directory, the GitHub CLI can set the secret directly without printing it or creating a second copy on disk:
 
 ```powershell
