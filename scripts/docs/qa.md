@@ -54,7 +54,7 @@ Files under `scripts/qa/scenarios/` contain one step per line. A pipe separates 
 |---|---|
 | `open`, `close`, `home` | Open or close the editor, or show the home page. |
 | `go\|pageId` | Open a tool page. |
-| `tab\|left\|n`, `tab\|bottom\|n`, `dock\|left\|bottom\|right`, `scale\|factor`, `icon\|size` | Select tabs, set dock visibility (0/1), scale the UI or size icons. |
+| `tab\|left\|n`, `tab\|bottom\|n`, `dock\|left\|bottom\|right`, `scale\|factor`, `icon\|size`, `widths\|first\|inspector` | Select tabs, set dock visibility (0/1), scale the UI, size icons, or set the first column and Inspector widths in unscaled pixels. |
 | `kind\|type`, `facet\|category`, `query\|text` | Filter the asset browser. |
 | `asset\|type\|id`, `use` | Select an asset as the brush or run its double-click action. |
 | `pc`, `card\|chara\|id`, `card\|thing\|id`, `bagitem\|id`, `tile\|dx\|dz` | Select the player, a map entity, a bag item or a player-relative tile. |
@@ -84,6 +84,7 @@ The verbs call the same handlers as the UI. For example, `act` calls `SceneAct` 
 | `terrain-height.txt` | Terrain height tool, bottom-dock tab and palette chip, raising and flattening near the player, English labels |
 | `favorites.txt` | The empty favorites list, favorites added and removed, the row menu with move up and down, and English labels |
 | `tool-tabs.txt` | Purpose-built page views in the Inspector with the page title on its tab, the command forms toggle, a page window closed with Esc and English labels |
+| `workshop-shots.txt` | Steam Workshop captures: each page view in a wide Inspector with its Tools category, in English and Korean. Crop the Tools and Inspector columns (x 0-864 at 100%). |
 | `tool-windows.txt` | The category check, Tools panel categories, two generic tool windows opened and one closed, favorites, the row menu, the All tree, search and English labels |
 | `window-home.txt` | Base window away from home, travel to the base, resource and experience steppers, residents, a policy enacted and one refused, English and a narrow window |
 | `window-quest.txt` | Quest journal filters and details, a board refresh and an accepted request, the quest list, English and a narrow window |

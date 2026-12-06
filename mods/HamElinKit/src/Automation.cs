@@ -63,6 +63,8 @@ namespace ElinDevTools {
                 case "tab": ShowPanel(panels.Where(t=>t.Home==(A(1)=="left"?Dock.Primary:Dock.Bottom)).ElementAt(N(2)).Id);return "tab";
                 case "dock": prefs.ShowLeft=A(1)!="0";prefs.ShowBottom=A(2)!="0";prefs.ShowRight=A(3)!="0";return "dock";
                 case "scale": prefs.Scale=float.Parse(A(1),CultureInfo.InvariantCulture);return "scale";
+                // widths|<first column>|<Inspector> sets the left column widths in unscaled pixels.
+                case "widths": prefs.PrimaryWidth=N(1);prefs.RightW=N(2);return "widths "+N(1)+" "+N(2);
                 case "icon": prefs.IconSize=N(1);return "icon";
                 case "kind": ShowPanel("assets");SetBrowserKind(A(1));return "kind "+browserKind;
                 case "facet": browserFacet[browserKind]=A(1);browserScroll=Vector2.zero;return "facet";
