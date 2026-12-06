@@ -1,0 +1,8 @@
+{
+  "title": "Ham Smart",
+  "subtitle": "Crafting",
+  "capture": "capture.png",
+  "crop": {"x": 468, "y": -210, "width": 1452},
+  "veil": true,
+  "chips": ["Every station", "One window", "Stamina warnings"]
+}

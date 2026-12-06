@@ -1,0 +1,8 @@
+{
+  "title": "Ham Elin Kit",
+  "subtitle": "Editor & Cheat",
+  "capture": "capture.png",
+  "crop": {"x": 330, "y": 240, "width": 1200},
+  "veil": true,
+  "chips": ["Spawn", "Edit", "Terrain", "Cheats"]
+}

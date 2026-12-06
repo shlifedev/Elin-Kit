@@ -81,9 +81,12 @@ function Get-NextVersion([string]$Mod = 'HamElinKit') {
     "$($series.Major).$($series.Minor).$patch"
 }
 
-# Repository paths whose changes require a new release of the mod.
+# Repository paths (git pathspecs) whose changes require a new release of the mod. mods/<Mod>/steamworks/
+# holds the Workshop listing material: descriptions, gallery images and thumbnail sources. None of it is
+# shipped, so a change there alone publishes nothing.
 function Get-ModInputs([string]$Mod) {
-    @("mods/$Mod/", 'scripts/Build.ps1') + @((Get-ModConfig $Mod).Shared | ForEach-Object { "shared/$_/" })
+    @("mods/$Mod/", 'scripts/Build.ps1') + @((Get-ModConfig $Mod).Shared | ForEach-Object { "shared/$_/" }) +
+        @(":(exclude)mods/$Mod/steamworks/")
 }
 
 # The mods to publish. 'changed' selects mods without a release tag and mods whose inputs changed
