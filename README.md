@@ -1,23 +1,10 @@
-# Elin Kit
+<p align="center"><img src=".github/banner.png" alt="Ham Elin Mods" width="100%"></p>
 
-<img width="435" height="431" alt="image" src="https://github.com/user-attachments/assets/efabf856-b84c-411a-b5dc-1b9fa4d14e7c" />
+> **The goal of this project is better quality of life in Elin. Installing the Ham mods alone should make Elin comfortable to play.**
 
-
-
-An in-game editor for Elin. Spawn items and characters, edit terrain, and experiment on a copy of your save.
-
-To install, copy `ElinDevTools` into the game's `Package/` folder. Open **Esc → Elin Kit**.
-
-[Player guide](mods/HamElinKit/package/USAGE.md) · [Development](AGENTS.md)
-
-
-## ScreenShot
-
-<img width="1207" height="675" alt="image" src="https://github.com/user-attachments/assets/4a43d008-883e-472f-ab07-3915a111ff4c" />
-
-## Other mods in this repository
-
-| Mod | What it does | Guide |
+| Mod | What it does | Links |
 |---|---|---|
-| Ham Smart Crafting | Adds the Smart Craft ability: one crafting window for every station on the map, with stamina warnings. | [Player guide](mods/HamSmartAbilities/package/USAGE.md) |
-| Ham Auto (in development) | Explores, repeats your action on the same kind of target, works through an area you mark and helps with farming. It shows what it is doing and stops when you act or when it gets risky. | [Player guide](mods/HamAuto/package/USAGE.md) |
+| **Elin Kit** | In-game editor. Spawn items and characters, edit terrain, and experiment on a copy of your save. | [Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3850632655) · [Guide](mods/HamElinKit/package/USAGE.md) |
+| **Ham Smart Crafting** | One crafting window for every station on the map, with stamina warnings. | [Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3851607576) · [Guide](mods/HamSmartAbilities/package/USAGE.md) |
+
+Subscribe on the Steam Workshop, or copy a mod's folder into the game's `Package/` folder. To contribute, see [Development](AGENTS.md).
