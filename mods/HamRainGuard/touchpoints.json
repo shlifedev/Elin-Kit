@@ -1,0 +1,6 @@
+{
+  "about": "Named game members used by Harmony patches and reflection. Update this manifest when a target changes. scripts/ApiCheck.ps1 verifies member names, named patch parameters (params), and single-overload lookups (unique).",
+  "entries": [
+    { "assembly": "Elin", "type": "GameUpdater", "member": "Update100ms", "kind": "method", "unique": true, "usedIn": "src/RainGuard.cs RainGuard.Before/After", "why": "Lower splashCount for one call so the rain splash systems stay below their particle limit" }
+  ]
+}
