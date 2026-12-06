@@ -58,7 +58,7 @@ shot|22-render-scene
 go|sandbox
 wait|10
 shot|23-sandbox
-tab|bottom|1
+tab|bottom|2
 wait|10
 shot|24-console
 go|tables

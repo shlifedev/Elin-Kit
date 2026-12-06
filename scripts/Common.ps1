@@ -5,6 +5,58 @@ function Get-RepoRoot { Split-Path $PSScriptRoot }
 
 function Get-WorkshopPackageFiles { 'package.xml', 'preview.jpg', 'USAGE.md', 'flag-icons-LICENSE.txt' }
 
+# The plugin version declared in src/Lab.cs.
+function Get-PluginVersion {
+    $source = [IO.File]::ReadAllText((Join-Path (Get-RepoRoot) 'src/Lab.cs'))
+    $match = [regex]::Match($source, '\[BepInPlugin\("local\.elin\.devtools",\s*"Elin Kit",\s*"([0-9]+\.[0-9]+\.[0-9]+)"\)\]')
+    if (!$match.Success) { throw 'BepInPlugin version not found in src/Lab.cs.' }
+    $match.Groups[1].Value
+}
+
+# The newest CHANGELOG.md section as Steam BBCode, for the Workshop "Change Notes" tab.
+# Sections start with "## <version> - <date>". Supported markup: "- " bullets, "### " subheadings,
+# **bold** and `code`. The section version must match the plugin version.
+function Get-ReleaseNotes {
+    $path = Join-Path (Get-RepoRoot) 'CHANGELOG.md'
+    if (!(Test-Path -LiteralPath $path)) { throw 'CHANGELOG.md is missing.' }
+    $lines = [IO.File]::ReadAllText($path) -split '\r?\n'
+    $start = -1
+    for ($i = 0; $i -lt $lines.Length; $i++) { if ($lines[$i] -match '^## ') { $start = $i; break } }
+    if ($start -lt 0) { throw 'CHANGELOG.md has no "## <version> - <date>" section.' }
+    $head = [regex]::Match($lines[$start], '^## +([0-9]+\.[0-9]+\.[0-9]+) +- +([0-9]{4}-[0-9]{2}-[0-9]{2}) *$')
+    if (!$head.Success) { throw "CHANGELOG.md section heading must read '## <version> - <yyyy-mm-dd>': $($lines[$start])" }
+    $version = $head.Groups[1].Value
+    $plugin = Get-PluginVersion
+    if ($version -ne $plugin) { throw "The newest CHANGELOG.md section is $version but src/Lab.cs declares $plugin. Add release notes for $plugin." }
+    $body = [Collections.Generic.List[string]]::new()
+    $inList = $false
+    for ($i = $start + 1; $i -lt $lines.Length; $i++) {
+        $line = $lines[$i]
+        if ($line -match '^## ') { break }
+        $text = $line.TrimEnd()
+        # SteamCMD reads the note from a quoted VDF value.
+        $text = $text.Replace('"', "'").Replace('\', '/')
+        $text = [regex]::Replace($text, '\*\*(.+?)\*\*', '[b]$1[/b]')
+        $text = [regex]::Replace($text, '`([^`]+)`', '$1')
+        if ($text -match '^- +(.+)$') {
+            if (!$inList) { $body.Add('[list]'); $inList = $true }
+            $body.Add('[*]' + $Matches[1])
+            continue
+        }
+        if ($inList -and $text -match '^ +(.+)$') { $body[$body.Count - 1] += ' ' + $Matches[1]; continue }
+        if ($inList) { $body.Add('[/list]'); $inList = $false }
+        if ($text -match '^### +(.+)$') { $body.Add('[b]' + $Matches[1] + '[/b]'); continue }
+        if ($text -ne '' -or ($body.Count -gt 0 -and $body[$body.Count - 1] -ne '')) { $body.Add($text) }
+    }
+    if ($inList) { $body.Add('[/list]') }
+    while ($body.Count -gt 0 -and $body[$body.Count - 1] -eq '') { $body.RemoveAt($body.Count - 1) }
+    if ($body.Count -eq 0) { throw "CHANGELOG.md section $version is empty." }
+    $bbcode = "[b]Elin Kit $version[/b]`n" + ($body -join "`n")
+    # Steam limits Workshop text fields to 8000 characters; leave room for the build line.
+    if ($bbcode.Length -gt 7500) { throw "Release notes for $version are $($bbcode.Length) characters. Keep them under 7500." }
+    [pscustomobject]@{ Version = $version; Date = $head.Groups[2].Value; BBCode = $bbcode }
+}
+
 # Finds the Elin install. Order: explicit argument, ELIN_ROOT, elin.local.json, Steam libraries.
 function Get-ElinRoot([string]$GameRoot) {
     $candidates = [System.Collections.Generic.List[string]]::new()

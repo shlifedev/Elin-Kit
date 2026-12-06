@@ -10,7 +10,7 @@ Elin Kit calls game methods, patches members by name and relies on game data IDs
 | `Elin.dll` MVID | `90a8fd2e-1e26-4d8b-87bf-f2a0a7c9711d` |
 | Unity | 2021.3.45f2 |
 | Loader | BepInEx 6.0.0-pre.1 and Harmony 2.10.0 in the game's `BepInEx/core` |
-| Plugin | 2.0.0 |
+| Plugin | 2.1.0 |
 | Baseline verification | 2026-12-04, steps 4 and 5 passed |
 | Tools | PowerShell 7.7, .NET SDK 11.0.100, ilspycmd 9.1.0 |
 
@@ -21,7 +21,7 @@ Read the game version from its `version.json`. A new build of `Elin.dll` has a d
 | Category | Reference-build scope | Typical symptom | Check |
 |---|---|---|---|
 | A. Compiled references | 2,398 game and engine members | Compilation failure, or `MissingMethodException` when an old binary exercises the path | API check and build |
-| B. Named targets | 35 entries in `scripts/touchpoints.json` | Hook fails at runtime | API check and in-game diagnostics |
+| B. Named targets | 53 entries in `scripts/touchpoints.json` | Hook fails at runtime | API check and in-game diagnostics |
 | C. Data assumptions | IDs, elements and tags | Wrong choices or rejected commands | Diagnostics and `scripts/qa/Verify.ps1` |
 | D. Resources and shaders | Five paths, 14 properties/keywords and one static index | Missing images or sounds, inert previews | Diagnostics and screenshots |
 | E. Save format | Save/load pipeline | Incomplete clone or failed restore | Isolated integration suite |
@@ -52,6 +52,7 @@ Calls such as `ThingGen.Create`, `Chara.SetLv` and `EClass._map.SetFloor` fail t
 | `torch`, `log`, `workbench` and the character `putty` exist | Example scenarios and `scripts/qa/` | Fixtures can fail independently of mod behavior |
 | Material colors use six bits per channel, with 104025 as the untinted value | `UiIcons.cs`, `TintOf` | Incorrect item tint |
 | Selection uses `passGuideFloor` tile 7. Hover uses `HitResult`. | `SceneTools.cs`, `SceneTick` | Wrong or missing tile highlight |
+| Hidden medals are `Thing` id `medal` with `Card.isHidden` (bit 9 of `_bits1`). Other zones keep their map in `<save>/<zone uid>/map` after a save (`Zone._OnBeforeSave`), with things under `things`, the id in `B` and `_ints` in `A` (`A[0]` bits, `A[6]` count). Templates keep cards in the `export` zip entry under `serializedCards.cards` (`strs[0]` id, `ints[13]` bits). Template lookup mirrors `Zone.Activate`. | `CheatMedals.cs` | Medals not found or listed, or a saved map left unreadable |
 | The height brush repeats `AM_Terrain.OnProcessTiles`: a `ForeachSphere` brush, one step per 0.1 s, Shift for single steps and `GameSetting.maxGenHeight` as the ceiling | `TerrainHeight.cs`, `ShapeHeight` | The height tool no longer matches build mode |
 
 ### D. Resources and shader properties
@@ -108,6 +109,8 @@ pwsh scripts/qa/UiShots.ps1 -Script scripts/qa/scenarios/screens.txt -Keep
 Require `PASS` from the command and save checks. If they fail, inspect the final step, `player.log` and `load-error.log` for save-format changes. Check the `do|lab.selftest` result in the smoke test's `ui.log`. Reported issues identify the affected hooks, data assumptions or resources. Open the six representative captures and the full set of 25 screens. Check icon fonts, item/character/floor images, Inspector alignment and Korean glyphs.
 
 Run `pwsh scripts/qa/UiShots.ps1 -Script scripts/qa/scenarios/cheats.txt` for the Cheats tab. Check field-instance creation, reload and return to the entry coordinates in `Cheats.cs`, dirt floor ID 40, and both wall axes and corners in `World.cs`. The API check cannot detect these gameplay changes. The isolated player opens a save copy. See the [QA guide](qa.md) for limits.
+
+Rule switches in `CheatRules.cs` look up 16 boolean fields on `CoreDebug` by name. The API check detects renamed fields. The UI marks only the affected row unavailable. If a field still exists but changes meaning, compare its `Detail` description with the decompiled game after an update to the debug features. The damage meter relies on `ConInvulnerable` preventing death while still allowing damage.
 
 ### 6. Record the supported versions
 

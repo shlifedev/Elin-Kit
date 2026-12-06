@@ -39,6 +39,22 @@
     { "assembly": "Elin", "type": "SourceThing", "member": "rows", "kind": "field", "usedIn": "src/Catalog.cs SelectTable/DrawTables (GetField(\"rows\"))", "why": "Enumerate source tables by reflection for the game data tab" },
     { "assembly": "Plugins.BaseCore", "type": "CorePath", "member": "RootData", "kind": "property", "usedIn": "scripts/qa/Fixture.cs, scripts/qa/UiFixture.cs Redirect", "why": "Isolate the QA player's data path" },
     { "assembly": "Plugins.BaseCore", "type": "CorePath", "member": "RootSave", "kind": "property", "usedIn": "scripts/qa/Fixture.cs, scripts/qa/UiFixture.cs Redirect", "why": "Isolate the QA player's save path" },
-    { "assembly": "Plugins.BaseCore", "type": "CorePath", "member": "RootSaveCloud", "kind": "property", "usedIn": "scripts/qa/Fixture.cs, scripts/qa/UiFixture.cs Redirect", "why": "Isolate the QA player's cloud path" }
+    { "assembly": "Plugins.BaseCore", "type": "CorePath", "member": "RootSaveCloud", "kind": "property", "usedIn": "scripts/qa/Fixture.cs, scripts/qa/UiFixture.cs Redirect", "why": "Isolate the QA player's cloud path" },
+    { "assembly": "Elin", "type": "CoreDebug", "member": "godMode", "kind": "field", "usedIn": "src/CheatRules.cs cheatRules (GetField)", "why": "Boolean field backing a rule switch in the Cheats tab" },
+    { "assembly": "Elin", "type": "CoreDebug", "member": "ignoreWeight", "kind": "field", "usedIn": "src/CheatRules.cs cheatRules (GetField)", "why": "Boolean field backing a rule switch in the Cheats tab" },
+    { "assembly": "Elin", "type": "CoreDebug", "member": "godFood", "kind": "field", "usedIn": "src/CheatRules.cs cheatRules (GetField)", "why": "Boolean field backing a rule switch in the Cheats tab" },
+    { "assembly": "Elin", "type": "CoreDebug", "member": "godCraft", "kind": "field", "usedIn": "src/CheatRules.cs cheatRules (GetField)", "why": "Boolean field backing a rule switch in the Cheats tab" },
+    { "assembly": "Elin", "type": "CoreDebug", "member": "allRecipe", "kind": "field", "usedIn": "src/CheatRules.cs cheatRules (GetField)", "why": "Boolean field backing a rule switch in the Cheats tab" },
+    { "assembly": "Elin", "type": "CoreDebug", "member": "autoIdentify", "kind": "field", "usedIn": "src/CheatRules.cs cheatRules (GetField)", "why": "Boolean field backing a rule switch in the Cheats tab" },
+    { "assembly": "Elin", "type": "CoreDebug", "member": "ignoreBuildRule", "kind": "field", "usedIn": "src/CheatRules.cs cheatRules (GetField)", "why": "Boolean field backing a rule switch in the Cheats tab" },
+    { "assembly": "Elin", "type": "CoreDebug", "member": "returnAnywhere", "kind": "field", "usedIn": "src/CheatRules.cs cheatRules (GetField)", "why": "Boolean field backing a rule switch in the Cheats tab" },
+    { "assembly": "Elin", "type": "CoreDebug", "member": "instaReturn", "kind": "field", "usedIn": "src/CheatRules.cs cheatRules (GetField)", "why": "Boolean field backing a rule switch in the Cheats tab" },
+    { "assembly": "Elin", "type": "CoreDebug", "member": "ignoreEncounter", "kind": "field", "usedIn": "src/CheatRules.cs cheatRules (GetField)", "why": "Boolean field backing a rule switch in the Cheats tab" },
+    { "assembly": "Elin", "type": "CoreDebug", "member": "inviteAnytime", "kind": "field", "usedIn": "src/CheatRules.cs cheatRules (GetField)", "why": "Boolean field backing a rule switch in the Cheats tab" },
+    { "assembly": "Elin", "type": "CoreDebug", "member": "marryAnytime", "kind": "field", "usedIn": "src/CheatRules.cs cheatRules (GetField)", "why": "Boolean field backing a rule switch in the Cheats tab" },
+    { "assembly": "Elin", "type": "CoreDebug", "member": "unlimitedInterest", "kind": "field", "usedIn": "src/CheatRules.cs cheatRules (GetField)", "why": "Boolean field backing a rule switch in the Cheats tab" },
+    { "assembly": "Elin", "type": "CoreDebug", "member": "revealMap", "kind": "field", "usedIn": "src/CheatRules.cs cheatRules (GetField)", "why": "Boolean field backing a rule switch in the Cheats tab" },
+    { "assembly": "Elin", "type": "CoreDebug", "member": "logCombat", "kind": "field", "usedIn": "src/CheatRules.cs cheatRules (GetField)", "why": "Boolean field backing a rule switch in the Cheats tab" },
+    { "assembly": "Elin", "type": "CoreDebug", "member": "logDice", "kind": "field", "usedIn": "src/CheatRules.cs cheatRules (GetField)", "why": "Boolean field backing a rule switch in the Cheats tab" }
   ]
 }

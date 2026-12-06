@@ -31,7 +31,7 @@ go|mods
 do|lab.selftest
 wait|10
 shot|05-selftest
-tab|bottom|1
+tab|bottom|2
 wait|10
 shot|06-console
 state

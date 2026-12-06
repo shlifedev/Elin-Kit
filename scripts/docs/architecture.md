@@ -12,7 +12,7 @@ Cmd(page, id, label, detail, writes, run, params Arg[] args);
 Catalog(id, () => IEnumerable<Choice>);
 ```
 
-A page appears in the tool tree. A command implements a single action. Its `run` delegate accepts a string array and returns a result string. Invalid inputs raise exceptions with Korean source messages. Set `writes` for operations that modify save data so they pass through the original-save guard.
+A page appears in the tool tree. `SubPage(parent, id, title, description, icon, render)` nests a page one level under another top-level page in the same group; the tree draws an expand arrow in the gutter and stores closed nodes in `ClosedGroups` as `page:<id>`. Set `Section.FoldForms` on a page that draws its own controls so its command forms start folded under one **Command forms** section. The cheats use both: `editor.cheats` renders every category, and each `editor.cheats.*` child page renders one category and owns the commands of that category. A command implements a single action. Its `run` delegate accepts a string array and returns a result string. Invalid inputs raise exceptions with Korean source messages. Set `writes` for operations that modify save data so they pass through the original-save guard.
 
 An `Arg` supplies a label, default, hint and source. A catalog ID as the source produces a picker. Otherwise `Resolve` in `UiFields.cs` infers the widget from the default and hint. Specify `.Int(min, max)`, `.Float(min, max)` or `.Bool()` if inference chooses incorrectly. A catalog returns `Choice(id, label, detail)` entries. Add a case to `BuildThumb` in `UiIcons.cs` to associate images with a new catalog.
 
@@ -40,6 +40,7 @@ An `Arg` supplies a label, default, hint and source. A catalog ID as the source 
 | `SandboxSnapshot.cs`, `SandboxFiles.cs` | Capture the in-memory world on disk and copy files safely |
 | `Content*.cs` | Items, characters, combat, spells and crafting commands and catalogs |
 | `World*.cs`, `TerrainArea.cs`, `TerrainHeight.cs` | Maps, terrain, the terrain height brush, travel, weather, daily life, settlements and story |
+| `Cheats.cs`, `Cheat*.cs` | Cheat categories (`AddCheatCategory`), rule switches, player and party cheats, damage meter and hidden medals. `CheatMedals.cs` reads and edits the saved maps of other zones as JSON and reads unvisited zones from their templates. |
 | `Render*.cs` | Scene previews, A/B captures, frame times, effects and sounds. `RenderIndex.cs` holds static resource paths. |
 | `Activities.cs`, `Automation.cs` | Minigames and the QA harness's single-line `Automate` interface, respectively |
 
@@ -54,7 +55,7 @@ An `Arg` supplies a label, default, hint and source. A catalog ID as the source 
 5. `HandleScene` routes clicks in the viewport to map tools.
 6. Draw popups, the drag preview and tooltips.
 
-The Inspector renders one selection, `Sel`, representing none, a page, an asset, an entity or a tile. Its default position is the second column beside Tools. The workspace stores column widths and split direction. Older active-tab keys `Upper` and `Lower` correspond to the first and second columns. Wide sections (scenarios, data, image comparisons and frame times) default to the bottom dock through `Section.Wide`. `Go` and `Select` use `ShowPanel` to activate the tab wherever the player has docked it.
+The Inspector renders one selection, `Sel`, representing none, a page, an asset, an entity or a tile. Its default position is the second column beside Tools. The workspace stores column widths and split direction. Older active-tab keys `Upper` and `Lower` correspond to the first and second columns. Wide sections (terrain height, scenarios, data, image comparisons and frame times) default to the bottom dock through `Section.Wide`. `RegisterPanels` places the terrain height tab right after Assets; the QA verb `tab|bottom|N` counts tabs in that order. `Go` and `Select` use `ShowPanel` to activate the tab wherever the player has docked it.
 
 Selecting an entity or tile updates `TargetPoint` and `TargetCard`. `SceneTick` follows a selected moving character each frame.
 

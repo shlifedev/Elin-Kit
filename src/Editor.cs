@@ -24,7 +24,7 @@ namespace ElinDevTools {
             {"작업 공간",IcHome},{"콘텐츠",IcBox},{"인물",IcPerson},{"전투",IcShield},{"지도·월드",IcWorld},{"생활·거점",IcBulb},
             {"이야기",IcBook},{"화면과 소리",IcEye},{"성능",IcChart},{"데이터·진단",IcChip}};
         static readonly Dictionary<string,string> pageIcons=new Dictionary<string,string>{
-            {"overview",IcHome},{"sandbox",IcSave},{"scenarios",IcChecklist},{"editor.quick",IcBolt},{"content.items",IcBox},{"content.inventory",IcBag},
+            {"overview",IcHome},{"sandbox",IcSave},{"scenarios",IcChecklist},{"editor.quick",IcBolt},{"editor.cheats",IcBolt},{"content.items",IcBox},{"content.inventory",IcBag},
             {"content.craft",IcWrench},{"content.data",IcLibrary},{"activities.minigames",IcGamepad},{"content.actors",IcPerson},{"content.states",IcPulse},
             {"content.social",IcPeople},{"content.combat",IcShield},{"content.magic",IcBolt},{"world.map",IcMap},{"world.tile",IcTiles},{"world.area",IcGrid},{"world.height",IcTerrain},
             {"world.path",IcTarget},{"world.zone",IcWorld},{"world.dungeon",IcLayers},{"world.weather",IcCloud},{"world.farm",IcSun},{"world.fish",IcPin},
@@ -34,8 +34,8 @@ namespace ElinDevTools {
 
         void DecoratePages() {
             foreach(var p in pages) {
-                if(!pageIcons.TryGetValue(p.Id,out p.Icon)&&!groupIcons.TryGetValue(p.Group,out p.Icon))p.Icon=IcDoc;
-                p.Wide=p.Id=="scenarios"||p.Id=="tables"||p.Id=="render.compare"||p.Id=="render.frames";
+                if(p.Icon==null&&!pageIcons.TryGetValue(p.Id,out p.Icon)&&!groupIcons.TryGetValue(p.Group,out p.Icon))p.Icon=IcDoc;
+                p.Wide=p.Id=="scenarios"||p.Id=="tables"||p.Id=="render.compare"||p.Id=="render.frames"||p.Id==HeightPage;
             }
             RegisterPanels();
         }
@@ -181,7 +181,7 @@ namespace ElinDevTools {
             ToolButton(ref x,Tool.Terrain,IcTerrain,"높이","지형 높이 도구\n누르고 있으면 브러시 범위의 땅을 평탄화하거나 올리고 내립니다.\n끌기: 브러시 이동 · Shift: 한 단계씩");
             if(PaletteChipWidth()>0) {
                 if(tool==Tool.Terrain) {
-                    int hit=PaletteChip(ref x,y,bh,r=>Glyph(r,IcTerrain,kAccent),HeightSummary(),"지형 높이 도구\n클릭하면 인스펙터에서 모드와 브러시 반경을 바꿉니다.");
+                    int hit=PaletteChip(ref x,y,bh,r=>Glyph(r,IcTerrain,kAccent),HeightSummary(),"지형 높이 도구\n클릭하면 아래 지형 높이 탭에서 모드와 브러시 반경을 바꿉니다.");
                     if(hit==2)tool=Tool.Select;
                     else if(hit==1)Go(HeightPage);
                 } else {
@@ -315,8 +315,17 @@ namespace ElinDevTools {
         }
 
         // ── tool tree ──
-        struct TreeRow { public int Depth; public string Group; public Section Page; public Command Cmd; public bool Star; }
+        // Kids: the page has child pages and draws an expand arrow in the gutter left of its icon.
+        struct TreeRow { public int Depth; public string Group; public Section Page; public Command Cmd; public bool Star, Kids; }
         readonly List<TreeRow> treeRows=new List<TreeRow>();
+        // Pages with children are open by default; the closed ones share ClosedGroups with the groups.
+        static string TreeNodeKey(string pageId)=>"page:"+pageId;
+        bool PageHit(Section p,string f)=>f.Length==0||Matches(p.Title,f)||Matches(p.Group,f)||p.Commands.Any(c=>Matches(c.Label,f)||Matches(c.Id,f));
+        IEnumerable<Section> ChildPages(Section p)=>pages.Where(c=>c.Parent==p.Id);
+        void AddTreePage(Section p,int depth,string f,bool kids) {
+            treeRows.Add(new TreeRow{Depth=depth,Page=p,Kids=kids});
+            if(f.Length!=0)foreach(var c in p.Commands.Where(c=>Matches(c.Label,f)||Matches(c.Id,f)))treeRows.Add(new TreeRow{Depth=depth+1,Page=p,Cmd=c});
+        }
         void DrawToolTree(Rect body) {
             var search=new Rect(body.x+S(4),body.y+S(4),body.width-S(8),RH);
             string q=SearchField(search,treeFilter,"기능 검색","lab.tree.search");
@@ -334,14 +343,18 @@ namespace ElinDevTools {
                             else if(commands.TryGetValue(id,out var cmd))treeRows.Add(new TreeRow{Depth=1,Cmd=cmd,Page=pages.First(p=>p.Id==cmd.Page),Star=true});
                         }
                 }
-                foreach(var group in pages.GroupBy(p=>p.Group)) {
-                    var hits=group.Where(p=>f.Length==0||Matches(p.Title,f)||Matches(p.Group,f)||p.Commands.Any(c=>Matches(c.Label,f)||Matches(c.Id,f))).ToList();
+                foreach(var group in pages.Where(p=>p.Parent==null).GroupBy(p=>p.Group)) {
+                    var hits=group.Where(p=>PageHit(p,f)||ChildPages(p).Any(c=>PageHit(c,f))).ToList();
                     if(hits.Count==0)continue;
                     treeRows.Add(new TreeRow{Group=group.Key});
                     if(f.Length==0&&prefs.ClosedGroups.Contains(group.Key))continue;
                     foreach(var p in hits) {
-                        treeRows.Add(new TreeRow{Depth=1,Page=p});
-                        if(f.Length!=0)foreach(var c in p.Commands.Where(c=>Matches(c.Label,f)||Matches(c.Id,f)))treeRows.Add(new TreeRow{Depth=2,Page=p,Cmd=c});
+                        var kids=ChildPages(p).ToList();
+                        AddTreePage(p,1,f,kids.Count>0);
+                        if(kids.Count==0||(f.Length==0&&prefs.ClosedGroups.Contains(TreeNodeKey(p.Id))))continue;
+                        // A search that names the parent itself lists all of its children.
+                        bool all=f.Length==0||Matches(p.Title,f)||Matches(p.Group,f);
+                        foreach(var c in kids)if(all||PageHit(c,f))AddTreePage(c,2,f,false);
                     }
                 }
             }
@@ -367,12 +380,24 @@ namespace ElinDevTools {
                     Glyph(new Rect(x+S(2),r.y,S(16),r.height),IcPlay,row.Cmd.Writes?(Color)new Color32(214,170,96,255):(Color)kDim);
                     Text(new Rect(x+S(hasIcons?20:2),r.y,r.xMax-x-S(22),r.height),Fit(row.Cmd.Label,sLabel,r.xMax-x-S(22)),sLabel);
                     Tip(r,row.Cmd.Label+"  ·  "+row.Page.Title+"\n"+row.Cmd.Detail);
-                    if(Pressed(r)){Go(row.Page.Id);focusCommand=row.Cmd.Id;prefs.Folded.Remove("cmd."+row.Cmd.Id);prefs.Unfolded.Add("cmd."+row.Cmd.Id);}
+                    if(Pressed(r)){Go(row.Page.Id);FocusCommand(row.Page,row.Cmd.Id);}
                     return;
+                }
+                if(row.Kids) {
+                    // The arrow sits in the gutter, as in Unity's hierarchy, so sibling icons stay aligned.
+                    var arrow=new Rect(x-S(13),r.y,S(14),r.height);
+                    bool open=treeFilter.Trim().Length>0||!prefs.ClosedGroups.Contains(TreeNodeKey(row.Page.Id));
+                    Tri(arrow,open,selected?Color.white:(Color)kText);
+                    if(treeFilter.Trim().Length==0&&Pressed(arrow)) {
+                        string key=TreeNodeKey(row.Page.Id);
+                        if(!prefs.ClosedGroups.Remove(key))prefs.ClosedGroups.Add(key);
+                        MarkPrefs();treeRows.Clear();return;
+                    }
                 }
                 Glyph(new Rect(x+S(2),r.y,S(16),r.height),row.Page.Icon,selected?Color.white:(Color)kText);
                 Text(new Rect(x+S(hasIcons?21:2),r.y,r.xMax-x-S(24),r.height),Fit(row.Page.Title,sLabel,r.xMax-x-S(24)),sLabel,selected?Color.white:(Color)kText);
-                if(row.Page.Commands.Count>0&&!selected)Text(new Rect(r.x,r.y,r.width-S(6),r.height),row.Page.Commands.Count.ToString(),sRight,new Color32(110,110,110,255));
+                int count=row.Page.Commands.Count+(row.Kids?ChildPages(row.Page).Sum(c=>c.Commands.Count):0);
+                if(count>0&&!selected)Text(new Rect(r.x,r.y,r.width-S(6),r.height),count.ToString(),sRight,new Color32(110,110,110,255));
                 Tip(r,row.Page.Title+"\n"+row.Page.Description);
                 if(Pressed(r))Go(row.Page.Id);
             });
@@ -407,7 +432,20 @@ namespace ElinDevTools {
             if(p.Id=="mods"||p.Id=="overview")p.Render?.Invoke();
             else if(WorldReady&&p.Render!=null&&!usesTarget)p.Render();
             if(usesTarget||p.Group=="지도·월드"||p.Commands.Any(c=>c.Args.Any(a=>a.Default=="target")))TargetStrip();
-            foreach(var c in p.Commands)if(!c.Hidden)DrawCommand(c);
+            var forms=p.Commands.Where(c=>!c.Hidden).ToList();
+            if(p.FoldForms&&forms.Count>0) {
+                Gap(4);
+                if(!Fold(FormsKey(p),"명령 양식",IcList,false,null,forms.Count.ToString()))return;
+                Hint("버튼에 없는 값으로 실행하거나 시나리오 단계에 넣을 때 씁니다.");
+            }
+            foreach(var c in forms)DrawCommand(c);
+        }
+        static string FormsKey(Section p)=>"forms."+p.Id;
+        // Opens a command form from the tree or the command search and scrolls it into view.
+        void FocusCommand(Section page,string id) {
+            focusCommand=id;
+            prefs.Folded.Remove("cmd."+id);prefs.Unfolded.Add("cmd."+id);
+            if(page.FoldForms)prefs.Unfolded.Add(FormsKey(page));
         }
         // One line showing what "target" currently means for the commands below.
         void TargetStrip() {
@@ -505,7 +543,7 @@ namespace ElinDevTools {
                     if(Over(r))Fill(r,kHover);
                     Glyph(new Rect(r.x+S(6),r.y,S(16),r.height),IcPlay,kDim);
                     Text(new Rect(r.x+S(hasIcons?24:6),r.y,r.width-S(30),r.height),Fit(c.Label,sLabel,r.width-S(30)),sLabel);
-                    if(Pressed(r)){Go(c.Page);focusCommand=id;prefs.Folded.Remove("cmd."+id);prefs.Unfolded.Add("cmd."+id);}
+                    if(Pressed(r)){Go(c.Page);FocusCommand(pages.First(p=>p.Id==c.Page),id);}
                 }
             }
             Gap(4);

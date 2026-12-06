@@ -8,7 +8,8 @@ Elin Kit is a multilingual in-game editor for Elin. It lets players edit items, 
 | `scripts/docs/architecture.md` | Source layout, commands, catalogs, pages, input ownership and save protection |
 | `scripts/docs/ui-guidelines.md` | UI conventions and widgets |
 | `scripts/docs/qa.md` | Isolated player, step syntax and test limitations |
-| `scripts/docs/release.md` | Installation, distribution and versioning |
+| `scripts/docs/release.md` | Installation, distribution, versioning and release notes |
+| `CHANGELOG.md` | Player-facing changes per version; the newest section becomes the Steam Workshop change note |
 
 ## Layout
 
@@ -75,7 +76,7 @@ Preserve command IDs and argument order. Saved scenarios, the Inspector and `scr
 2. Run `pwsh scripts/ApiCheck.ps1` and resolve compatibility errors.
 3. After command or save changes, require `PASS` from `pwsh scripts/qa/Verify.ps1`.
 4. After UI changes, capture the affected screen with `scripts/qa/UiShots.ps1` and open the image. IMGUI layout needs visual inspection.
-5. Update `package/USAGE.md` when player-visible behavior changes.
+5. Update `package/USAGE.md` when player-visible behavior changes, and add a line to the newest `CHANGELOG.md` section. A release bumps the version in `src/Lab.cs` and starts a new section with the same version.
 6. Report what you ran and what still needs testing. The isolated player cannot reproduce a physical pointer or Korean IME composition. Verify hover, map click targeting, drag and drop, and Korean text entry in a live game.
 
 The user prefers to try working builds early. Once compilation and integration checks pass, install the build, identify outstanding checks and continue verification.

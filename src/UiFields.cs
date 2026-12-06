@@ -122,10 +122,14 @@ namespace ElinDevTools {
         int IntRow(string label,int value,int min=int.MinValue,int max=int.MaxValue,string tip=null,int[] quick=null) {
             var row=RowRect();var field=Split(row,out var lab);
             Label(lab,label,tip??"라벨을 좌우로 끌면 값이 바뀝니다. Shift ×10");
-            if(quick!=null) {
-                float qw=Mathf.Min(field.width*0.5f,quick.Length*S(30));
+            var seg=quick!=null?new GUIStyle(sSeg){fixedHeight=field.height,fontSize=Mathf.Max(9,F-1)}:null;
+            // Quick values need their whole number visible; in a narrow column they are left out rather than clipped.
+            float need=quick!=null?Mathf.Max(S(22),quick.Max(q=>seg.CalcSize(new GUIContent(q.ToString())).x)+S(6)):0;
+            float each=Mathf.Max(need,S(30));
+            if(quick!=null&&each*quick.Length>field.width*0.5f)each=need;
+            if(quick!=null&&each*quick.Length<=field.width*0.6f) {
+                float qw=each*quick.Length;
                 var qr=new Rect(field.xMax-qw,field.y,qw,field.height);field.width-=qw+S(3);
-                float each=qw/quick.Length;var seg=new GUIStyle(sSeg){fixedHeight=field.height,fontSize=Mathf.Max(9,F-1)};
                 for(int i=0;i<quick.Length;i++)
                     if(UnityEngine.GUI.Button(new Rect(qr.x+i*each,qr.y,each,qr.height),quick[i].ToString(),value==quick[i]?new GUIStyle(sSegOn){fixedHeight=field.height,fontSize=seg.fontSize}:seg)){value=quick[i];GUIUtility.keyboardControl=0;}
             }
@@ -179,6 +183,23 @@ namespace ElinDevTools {
             bool next=CheckBox(new Rect(field.x,field.y,S(20),field.height),value);
             if(Pressed(lab))next=!next;
             return next;
+        }
+        // Checkbox first, label across the rest of the row: for lists of on/off switches in a narrow dock.
+        bool CheckRow(string label,bool value,string tip=null) {
+            var row=RowRect();
+            var box=new Rect(row.x+S(6),row.y+1,S(20),RH);
+            bool next=CheckBox(box,value);
+            var lab=new Rect(box.xMax+S(2),row.y+1,row.xMax-box.xMax-S(6),RH);
+            Label(lab,label,tip);
+            if(Pressed(lab))next=!next;
+            return next;
+        }
+        // ButtonRow that wraps onto more rows when the labels would be cut off at this width.
+        void ButtonFlow(float width,params (string icon,string label,string tip,System.Action run,int style,bool enabled)[] buttons) {
+            if(buttons.Length==0)return;
+            float gap=S(3),need=buttons.Max(b=>TextWidth(b.label,sLabel))+S(hasIcons?28:12);
+            int per=Mathf.Clamp((int)((width-S(8)+gap)/(need+gap)),1,buttons.Length);
+            for(int i=0;i<buttons.Length;i+=per)ButtonRow(buttons.Skip(i).Take(per).ToArray());
         }
         string TextRow(string label,string value,string tip=null,int limit=200) {
             var row=RowRect();var field=Split(row,out var lab);

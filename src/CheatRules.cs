@@ -95,7 +95,7 @@ namespace ElinDevTools {
         }
 
         void RegisterCheatRules() {
-            const string page="editor.cheats";
+            const string page=CheatRulesPage;
             Catalog("cheat.rules",()=>cheatRules.Where(r=>!r.Log&&RuleField(r)!=null).Select(r=>new Choice(r.Field,r.Label,r.Detail)));
             Catalog("cheat.logs",()=>cheatRules.Where(r=>r.Log&&RuleField(r)!=null).Select(r=>new Choice(r.Field,r.Label,r.Detail)));
             Catalog("cheat.presets",()=>cheatPresets.Select(p=>new Choice(p.Id,p.Label,p.Detail)));
@@ -126,7 +126,7 @@ namespace ElinDevTools {
                 }
                 return "끈 스위치 "+turned+" · "+RuleSummary();
             },new Arg("스위치 묶음","","비우면 전부","cheat.presets"));
-            Cmd(page,"cheat.log.set","게임 판정 기록","게임이 개발용으로 남기는 전투 AI·판정 기록을 콘솔로 받습니다. 세이브는 바뀌지 않습니다.",false,a=>{
+            Cmd(CheatLogsPage,"cheat.log.set","게임 판정 기록","게임이 개발용으로 남기는 전투 AI·판정 기록을 콘솔로 받습니다. 세이브는 바뀌지 않습니다.",false,a=>{
                 var r=FindRule(a[0],true);
                 bool on=a[1]=="1"||a[1].Equals("true",StringComparison.OrdinalIgnoreCase);
                 SetRule(r,on);
@@ -159,13 +159,12 @@ namespace ElinDevTools {
                 }
                 activeRuleCount=count;activeRuleNames=string.Join("\n",names);forwardGameLog=logs;
                 deadAllyCount=visible&&WorldReady?DeadAllies().Count():0;
+                MedalTick();
             }
             MeterTick();
         }
 
         void DrawCheatRules() {
-            string badge=activeRuleCount>0?string.Format(KitText.Display("{0}개 켜짐"),activeRuleCount):null;
-            if(!Fold("cheat.rules","규칙 스위치",IcSliders,true,null,badge,new Color32(150,104,28,255)))return;
             if(DebugCore==null){Help("게임의 개발용 설정을 찾지 못했습니다.",IcWarn,(Color)kWarn);return;}
             Hint("게임에 들어 있는 개발용 스위치입니다. 세이브를 다시 불러오거나 게임을 다시 켜면 모두 꺼집니다.");
             var presets=new List<(string icon,string label,string tip,Action run,int style,bool enabled)>();
@@ -173,17 +172,17 @@ namespace ElinDevTools {
                 bool full=PresetOn(p);var id=p.Id;
                 presets.Add((p.Icon,p.Label,p.Detail+(full?"\n다시 누르면 이 묶음의 스위치를 끕니다.":""),()=>Do(full?"cheat.rules.off":"cheat.rules.preset",id),full?1:0,true));
             }
-            ButtonRow(presets.ToArray());
+            ButtonFlow(cheatWidth,presets.ToArray());
             string group=null;
             foreach(var r in cheatRules) {
                 if(r.Log)continue;
                 if(r.Group!=group){group=r.Group;SectionLabel(group);}
                 if(!RuleAvailable(r)){ReadRow(r.Label,"지금 게임 버전에는 없음",(Color)kDim);continue;}
                 bool on=RuleOn(r);
-                bool next=ToggleRow(r.Label,on,r.Detail);
+                bool next=CheckRow(r.Label,on,r.Detail);
                 if(next!=on)Do(next?"cheat.rule.on":"cheat.rule.off",r.Field);
             }
-            ButtonRow((IcClose,"모두 끄기","켜진 규칙 스위치를 모두 끕니다.",()=>Do("cheat.rules.off",""),0,activeRuleCount>0));
+            ButtonFlow(cheatWidth,(IcClose,"모두 끄기","켜진 규칙 스위치를 모두 끕니다.",()=>Do("cheat.rules.off",""),0,activeRuleCount>0));
         }
 
         void DrawCheatLogs() {
@@ -192,10 +191,10 @@ namespace ElinDevTools {
                 if(!r.Log)continue;
                 if(!RuleAvailable(r)){ReadRow(r.Label,"지금 게임 버전에는 없음",(Color)kDim);continue;}
                 bool on=RuleOn(r);
-                bool next=ToggleRow(r.Label,on,r.Detail);
+                bool next=CheckRow(r.Label,on,r.Detail);
                 if(next!=on)Do("cheat.log.set",r.Field,next?"1":"0");
             }
-            ButtonRow((IcList,"콘솔 열기","아래 도크의 콘솔 탭을 엽니다.",()=>ShowPanel("console"),0,true));
+            ButtonFlow(cheatWidth,(IcList,"콘솔 열기","아래 도크의 콘솔 탭을 엽니다.",()=>ShowPanel("console"),0,true));
         }
     }
 }

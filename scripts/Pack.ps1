@@ -12,6 +12,8 @@ $payload = Join-Path $stage 'ElinDevTools'
 $folder = Join-Path $dist 'ElinDevTools'
 $previous = Join-Path $stage 'previous'
 $published = $false
+# Fail before building when the release notes do not match the plugin version.
+$notes = Get-ReleaseNotes
 
 # Serialize replacements and keep the last complete package if preparation fails.
 $lock = [IO.File]::Open((Join-Path $out 'pack.lock'), 'OpenOrCreate', 'ReadWrite', 'None')
@@ -48,8 +50,11 @@ try {
         throw
     }
     $published = $true
+    $preview = Join-Path $out 'changenote.txt'
+    Set-Content -LiteralPath $preview -Value $notes.BBCode -Encoding utf8NoBOM
     Write-Output "Workshop content  $folder"
     Write-Output "Manual-install ZIP       $zip"
+    Write-Output "Change note ($($notes.Version))  $preview"
 } finally {
     $lock.Dispose()
     if ((Test-Path -LiteralPath $stage) -and ($published -or !(Test-Path -LiteralPath $previous))) {

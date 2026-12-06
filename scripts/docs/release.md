@@ -30,7 +30,7 @@ The payload contains `ElinDevTools.dll`, `package.xml`, `preview.jpg`, `USAGE.md
 
 ## Steam Workshop
 
-Work on `dev` and merge a pull request into `main`. Each push to `main` triggers **Publish to Steam Workshop** on a GitHub-hosted Windows runner. It downloads the Windows version of Elin from Steam (app `2135150`), builds from the merged commit, runs the package API checks and updates the configured item with the contents of `dist/ElinDevTools/` and the commit SHA as the change note. The workflow preserves the existing Workshop thumbnail, title, tags, description and visibility. Update the listing thumbnail through Elin when it changes. Local builds and pushes to `dev` do not publish.
+Work on `dev` and merge a pull request into `main`. Each push to `main` triggers **Publish to Steam Workshop** on a GitHub-hosted Windows runner. It downloads the Windows version of Elin from Steam (app `2135150`), builds from the merged commit, runs the package API checks and updates the configured item with the contents of `dist/ElinDevTools/`. The change note is the newest `CHANGELOG.md` section followed by the short commit SHA; see [Release notes](#release-notes). The workflow preserves the existing Workshop thumbnail, title, tags, description and visibility. Update the listing thumbnail through Elin when it changes. Local builds and pushes to `dev` do not publish.
 
 ### One-time setup
 
@@ -55,11 +55,29 @@ The config contains a login token. Keep it out of Git, build artifacts and suppo
 
 Valve documents `workshop_build_item` for **testing**. Confirm the end-to-end update on the intended item and verify the installed mod from a subscription before relying on this unattended publishing route. [Workshop upload behavior](https://partner.steamgames.com/doc/features/workshop/implementation#SteamCmd) · [SteamCMD authentication for CI](https://partner.steamgames.com/doc/sdk/uploading#using_steampipe_in_a_ci_environment)
 
+## Release notes
+
+`CHANGELOG.md` at the repository root records player-facing changes, newest first. Every publish sends its newest section to Steam as the change note, which players read on the item's **Change Notes** tab. Write it in English, like the Workshop listing.
+
+```markdown
+## 2.1.0 - 2026-12-06
+
+### Cheats
+- **Medals**: collect the hidden medals of the current map.
+```
+
+- Start each section with `## <plugin version> - <yyyy-mm-dd>`. The version must equal the one in `src/Lab.cs`, so bump both together. `Pack.ps1` and the publish workflow stop otherwise.
+- `Get-ReleaseNotes` in `scripts/Common.ps1` converts `- ` bullets, `### ` subheadings, `**bold**` and `` `code` `` to Steam BBCode. Double quotes become single quotes and backslashes become slashes because SteamCMD reads the note from a quoted VDF value. The note must stay under 7,500 characters.
+- `pwsh scripts/Pack.ps1` writes the converted note to `scripts/out/changenote.txt` for review.
+- Every push to `main` publishes, so a merge without a new section repeats the previous note with a new build line. Steam keeps each change note; the item owner can edit or delete one on the Change Notes tab.
+
+Add the entry on `dev` with the change, or collect the entries before the pull request into `main`.
+
 ## Versioning
 
 Elin reads `<version>` in `package/package.xml` as the target game version. Use `0.23.362` for EA 23.362 Patch 1. The isolated player skipped a package marked `0.1.0` as intended for an older game. Update this field when the supported game version changes.
 
-The plugin version is declared in `src/Lab.cs` with `[BepInPlugin("local.elin.devtools", "Elin Kit", "2.0.0")]`.
+The plugin version is declared in `src/Lab.cs` with `[BepInPlugin("local.elin.devtools", "Elin Kit", "2.1.0")]`. Each version needs a matching `CHANGELOG.md` section.
 
 | Change | Example plugin version |
 |---|---|
@@ -75,7 +93,7 @@ The plugin version is declared in `src/Lab.cs` with `[BepInPlugin("local.elin.de
 2. Run `pwsh scripts/ApiCheck.ps1` and resolve any problems.
 3. Require `PASS` from `pwsh scripts/qa/Verify.ps1`.
 4. Run `pwsh scripts/qa/UiShots.ps1 -Script scripts/qa/scenarios/update-smoke.txt -Keep`. Check the self-test and open the captures.
-5. Check `package/USAGE.md` against player-visible behavior. Record what you tested in `scripts/docs/VERIFICATION.md`.
+5. Check `package/USAGE.md` against player-visible behavior and write the `CHANGELOG.md` section for the new version. Record what you tested in `scripts/docs/VERIFICATION.md`.
 6. After UI changes, refresh `scripts/docs/preview.png` from a representative capture.
 7. Install and complete the live checks in step 7 of the [game update guide](game-update.md).
 
