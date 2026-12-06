@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Meta>
+  <title>Ham Smart Crafting</title>
+  <id>HamSmartAbilities</id>
+  <author>HolyHamster</author>
+  <version>0.23.362</version>
+  <loadPriority>100</loadPriority>
+  <tags>Utility,QoL</tags>
+  <description>One crafting window for every station on the map. Adds the Smart Craft ability, which your character always knows.
+
+[h2]Craft without walking[/h2]
+[list]
+[*]Every recipe of every crafting station on the current map in one list, plus hand crafting
+[*]Uses a station from where you stand, as long as you could walk to it
+[*]Sawmills, looms and other processing stations open from the same sidebar
+[*]Stations that are missing or walled off stay listed in red
+[/list]
+
+[h2]Find what you can make[/h2]
+[list]
+[*]"Craftable first" moves what you can make now to the top
+[*]Search by product or ingredient name
+[*]Click a missing ingredient to jump to its recipe, then go back
+[/list]
+
+[h2]Stamina warnings[/h2]
+[list]
+[*]Warns when the chosen quantity would drain stamina and cost HP
+[*]Warns, and asks first, when a batch could kill the character from overwork
+[*]A "Safe" button sets the largest safe quantity
+[*]Repeated processing stops before stamina goes below zero
+[*]The warnings also appear in the game's own crafting windows
+[/list]
+
+[hr][/hr]
+[b]Languages[/b]: English, Japanese, Simplified Chinese, Traditional Chinese, Korean, German, Spanish, French, Brazilian Portuguese, Russian, Turkish, Vietnamese (follows your game language)
+[b]Open[/b]: use the Smart Craft ability, next to Quick Craft
+[b]Tested with[/b]: Elin EA 23.362 Patch 1</description>
+</Meta>
