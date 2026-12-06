@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Meta>
+  <title>Ham Auto</title>
+  <id>HamAuto</id>
+  <author>HolyHamster</author>
+  <version>0.23.362</version>
+  <loadPriority>100</loadPriority>
+  <tags>Utility,QoL</tags>
+  <description>One mod for the repetitive work: it explores, repeats your action on the same kind of target, works through an area you mark and helps with farming. It always shows what it is doing and how to stop it.
+
+[h2]Explore[/h2]
+[list]
+[*]Press L and the character walks to the nearest place it has not seen until the map is explored
+[*]On the way it picks up items, fights, opens containers, disarms traps, uses shrines, rests and eats, each with its own switch
+[*]Shift+L adds gathering and vein mining, and the comma and period keys walk to the stairs
+[/list]
+
+[h2]Repeat and areas[/h2]
+[list]
+[*]Hold Left Shift while you start mining or harvesting, and the character continues with the nearest target of the same kind
+[*]Hold Left Alt and click two corners to mine, harvest, plow, dig, sow or place over a whole area
+[*]The targets are highlighted before anything starts
+[*]Walks with the game's own pathfinding and uses the game's own actions, so skills, loot and experience are unchanged
+[/list]
+
+[h2]Farming help[/h2]
+[list]
+[*]Point at a plant to see its growth stage, the days until harvest and whether it is watered
+[*]The examine key shows the seed a plant grew from
+[*]Fertilizer lets a picked fruit tree on a field bear fruit again (optional)
+[/list]
+
+[h2]Always in control[/h2]
+[list]
+[*]A status line shows when the mod is ready, what it is working on and why it stopped
+[*]Click the map, press a movement key or Esc to stop at once
+[*]Stops when stamina or health runs low or when you are overweight
+[*]Fights an enemy that comes at you and then goes back to the work, or stops instead if you prefer
+[*]Leaves the walls and floors you built and the crops you sowed alone
+[*]Never continues into a crime
+[*]F9 opens one settings menu with every switch, limit and key
+[/list]
+
+[hr][/hr]
+[b]Languages[/b]: English, Japanese, Simplified Chinese, Traditional Chinese, Korean, German, Spanish, French, Brazilian Portuguese, Russian, Turkish, Vietnamese (follows your game language)
+[b]Tested with[/b]: Elin EA 23.362 Patch 1</description>
+</Meta>

@@ -8,6 +8,7 @@ This repository holds HolyHamster's mods for Elin, one folder per mod. These ins
 | Ham Smart Crafting | `mods/HamSmartAbilities/` | The Smart Craft ability: one crafting window for every station on the map, with stamina warnings. | `mods/HamSmartAbilities/AGENTS.md` |
 | Ham Improve Ability Window | `mods/HamImproveAbilityWindow/` | A window (K) to look up, use and assign the character's abilities, which names the mod behind each mod ability. | `mods/HamImproveAbilityWindow/AGENTS.md` |
 | Ham Rain Guard | `mods/HamRainGuard/` | Personal fix, not published: keeps rain splash particles below Unity's limit so the game does not crash when it rains. | `mods/HamRainGuard/AGENTS.md` |
+| Ham Auto | `mods/HamAuto/` | Automation in one mod: exploring, repeating an act on the same kind of target, area work that protects what the player built, and farming help, with a status line, stop rules and one settings menu. | `mods/HamAuto/AGENTS.md` |
 
 | Document | Contents |
 |---|---|
@@ -53,6 +54,8 @@ pwsh scripts/CompatCheck.ps1        # Build every mod and check it against the i
 pwsh scripts/qa/Verify.ps1          # Elin Kit command and save isolation tests; expect PASS
 pwsh scripts/qa/UiShots.ps1 -Script scripts/qa/scenarios/update-smoke.txt -Keep
 pwsh scripts/qa/UiShots.ps1 -Script <file> -ExtraMod <Name>   # Load another built mod in the isolated player
+pwsh scripts/qa/UiShots.ps1 -Script <file> -ExtraMod <Name> -OnlyRepoMods   # The same with every Workshop mod switched off
+pwsh scripts/qa/Play.ps1            # Open the isolated player in a window with every built mod of the repository, to try a build by hand
 pwsh scripts/Build.ps1 -Install     # Build and install in the game's Package/ElinDevTools
 pwsh scripts/Pack.ps1               # Build dist/ElinDevTools/ and a ZIP in scripts/out/
 pwsh scripts/Build.ps1 -Mod <Name>  # Any script above except QA, for another mod in mods/

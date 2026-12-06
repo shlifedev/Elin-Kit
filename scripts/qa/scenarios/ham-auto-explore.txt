@@ -1,0 +1,104 @@
+# Ham Auto, exploring. Run with: UiShots.ps1 -Script scripts/qa/scenarios/ham-auto-explore.txt -ExtraMod HamAuto -OnlyRepoMods
+# Needs a save with an owned base. The owned base has no fog, containers or enemies of its own, so the test entry makes them.
+load
+wait|120
+zone|
+wait|600
+call|HamAuto.Automation|Run|hooks
+call|HamAuto.Automation|Run|center
+call|HamAuto.Automation|Run|fit
+call|HamAuto.Automation|Run|scripted
+call|HamAuto.Automation|Run|tidy
+wait|30
+call|HamAuto.Automation|Run|hold|none
+call|HamAuto.Automation|Run|have|crystal_earth
+call|HamAuto.Automation|Run|have|casino_coin
+# Pickup switched off: exploring leaves a loose item where it lies.
+call|HamAuto.Automation|Run|pickup
+call|HamAuto.Automation|Run|site|3|0
+call|HamAuto.Automation|Run|drop|3|0|casino_coin|2
+call|HamAuto.Automation|Run|explore
+wait|120
+call|HamAuto.Automation|Run|expect|last=더 탐험할 곳이 없다
+call|HamAuto.Automation|Run|expect-things|0|0|1|1|casino_coin|1
+call|HamAuto.Automation|Run|status
+# Pickup switched on: both loose items are picked up, and the job ends when nothing is left.
+call|HamAuto.Automation|Run|pickup
+call|HamAuto.Automation|Run|drop|-4|2|crystal_earth|3
+call|HamAuto.Automation|Run|explore
+wait|20
+call|HamAuto.Automation|Run|expect|running explore
+call|HamAuto.Automation|Run|status
+shot|01-explore-running
+wait|600
+call|HamAuto.Automation|Run|expect-have|casino_coin|2
+call|HamAuto.Automation|Run|expect-have|crystal_earth|3
+call|HamAuto.Automation|Run|expect|last=더 탐험할 곳이 없다
+call|HamAuto.Automation|Run|summary
+call|HamAuto.Automation|Run|expect-summary|주운 것 5개
+# A container away from home: opened and emptied by the pickup rules.
+call|HamAuto.Automation|Run|away|1
+call|HamAuto.Automation|Run|have|figure3
+call|HamAuto.Automation|Run|chest|4|-3|figure3
+call|HamAuto.Automation|Run|explore
+wait|400
+call|HamAuto.Automation|Run|expect-have|figure3|1
+call|HamAuto.Automation|Run|expect|last=더 탐험할 곳이 없다
+call|HamAuto.Automation|Run|away|0
+# Fog: the character walks until the hidden ring around it is seen again.
+call|HamAuto.Automation|Run|fog|5|12
+call|HamAuto.Automation|Run|unseen
+wait|10
+shot|02-fog
+call|HamAuto.Automation|Run|explore
+wait|60
+call|HamAuto.Automation|Run|expect|running explore
+call|HamAuto.Automation|Run|status
+wait|2400
+call|HamAuto.Automation|Run|state
+call|HamAuto.Automation|Run|unseen
+call|HamAuto.Automation|Run|expect|last=더 탐험할 곳이 없다
+shot|03-fog-explored
+# A hostile creature: the explore job fights it with the game's auto combat and goes on.
+call|HamAuto.Automation|Run|center
+wait|10
+call|HamAuto.Automation|Run|hostile|2|1|putty
+call|HamAuto.Automation|Run|explore
+wait|20
+call|HamAuto.Automation|Run|status
+wait|600
+call|HamAuto.Automation|Run|state
+call|HamAuto.Automation|Run|expect-living|putty|0
+# With fighting off a hostile in sight stops the job and the status line names it.
+call|HamAuto.Automation|Run|config|Explore.Fight|false
+call|HamAuto.Automation|Run|hostile|2|1|putty
+call|HamAuto.Automation|Run|explore
+wait|60
+call|HamAuto.Automation|Run|expect|last=적이 나타났다
+call|HamAuto.Automation|Run|summary
+call|HamAuto.Automation|Run|config|Explore.Fight|true
+call|HamAuto.Automation|Run|explore
+wait|600
+call|HamAuto.Automation|Run|expect-living|putty|0
+# Low health: the job rests before it goes on.
+call|HamAuto.Automation|Run|fog|5|8
+call|HamAuto.Automation|Run|hurt|40
+call|HamAuto.Automation|Run|explore
+wait|30
+call|HamAuto.Automation|Run|expect|ai=AI_Meditate
+call|HamAuto.Automation|Run|expect-status|휴식
+shot|04-resting
+call|HamAuto.Automation|Run|stop
+wait|60
+# Health below the stop line ends the job.
+call|HamAuto.Automation|Run|hurt|10
+call|HamAuto.Automation|Run|explore
+wait|30
+call|HamAuto.Automation|Run|expect|last=체력이 낮다
+call|HamAuto.Automation|Run|hurt|100
+# No stairs on this map: the key says so.
+call|HamAuto.Automation|Run|stairs
+wait|10
+call|HamAuto.Automation|Run|expect-status|계단
+call|HamAuto.Automation|Run|explore-mode
+call|HamAuto.Automation|Run|status
