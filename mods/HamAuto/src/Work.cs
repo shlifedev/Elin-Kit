@@ -18,7 +18,7 @@ namespace HamAuto {
         internal Thing Tool;
         internal int Hp, Misses, SearchFrame;
         internal readonly HashSet<int> Skip = new HashSet<int>();
-        readonly HashSet<int> stalled = new HashSet<int>();   // hostiles a fight could not hurt
+        readonly HashSet<int> outOfReach = new HashSet<int>();   // hostiles a fight could not hurt
         Chara foe;
         int foeHp;
         bool fighting, retried;
@@ -44,7 +44,7 @@ namespace HamAuto {
                     return;
                 }
                 // The fight is over. A hostile it could not hurt, for example behind bars, is not fought again.
-                if (foe != null && !foe.isDead && foe.ExistsOnMap && foe.hp >= foeHp) stalled.Add(foe.uid);
+                if (foe != null && !foe.isDead && foe.ExistsOnMap && foe.hp >= foeHp) outOfReach.Add(foe.uid);
                 fighting = false;
                 foe = null;
                 Current = null;
@@ -136,7 +136,7 @@ namespace HamAuto {
             Hp = pc.hp;
             // After a hit any hostile in sight counts: the one that hit may not have the party as its target yet.
             var hostile = Safety.Hostile(!hurt);
-            if (hostile != null && plugin.FightBack.Value && !stalled.Contains(hostile.uid)) {
+            if (hostile != null && plugin.FightBack.Value && !outOfReach.Contains(hostile.uid)) {
                 if (TooHurt()) { Auto.Stop("체력이 낮다"); return true; }
                 // The interrupted target stays a target, and the job returns to it after the fight.
                 foe = hostile;

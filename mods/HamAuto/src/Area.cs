@@ -185,11 +185,12 @@ namespace HamAuto {
             var point = new Point(x, z);
             switch (kind) {
                 case Mode.Plow: {
-                    if (cell.HasBlock || cell.HasObj || cell.IsFarmField || cell.IsTopWater) return 0;
-                    var floor = cell.HasBridge ? cell.sourceBridge : cell.sourceFloor;
-                    if (!floor.tag.Contains("soil")) return 0;
+                    // The game's own check rules out water, objects and fields. A wall, and ground that
+                    // is not soil, it finds out only while the hoe swings, so those are checked here.
                     var plow = new TaskPlow { pos = point };
-                    if (plow.GetHitResult() != HitResult.Valid) return 0;
+                    if (cell.HasBlock || plow.GetHitResult() != HitResult.Valid) return 0;
+                    var ground = cell.HasBridge ? cell.sourceBridge : cell.sourceFloor;
+                    if (!ground.tag.Contains("soil")) return 0;
                     task = plow;
                     return Target;
                 }

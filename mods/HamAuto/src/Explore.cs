@@ -8,7 +8,7 @@ namespace HamAuto {
     // allows. Every step is an act of the game (AI_Goto, GoalAutoCombat, AI_OpenLock ...), so it
     // costs the same time and gives the same results as doing it by hand.
     internal sealed class ExploreJob : Job {
-        enum Step { None, Walk, Item, Chest, Trap, Shrine, Gather, Stairs, Fight, Rest, Eat }
+        enum Step { None, Walk, Item, Chest, Trap, Shrine, Gather, Stairs, Fight, Meditate, Eat }
 
         struct Find {
             internal Step Step;
@@ -27,15 +27,15 @@ namespace HamAuto {
         internal int Picked, Opened, Floors;
         internal bool ChangingZone;                          // the job itself is taking the stairs
         Step step;
-        int target = -1, lastHp, foeHp, fightHp, restHp, restMana, restFails, scanFrame, idleFrame;
+        int target = -1, hpSeen, foeHp, fightHp, restHp, restMana, restFails, scanFrame, idleFrame;
         Chara foe;
         Thing lockTarget, walkItem;
         int walkItemNum;
         readonly HashSet<int> skip = new HashSet<int>();     // tiles this job gave up on
-        readonly HashSet<int> stalled = new HashSet<int>();  // hostiles a fight could not reach
+        readonly HashSet<int> outOfReach = new HashSet<int>(); // hostiles a fight could not hurt
         readonly Dictionary<int, int> tries = new Dictionary<int, int>();
-        HashSet<string> ignored;
-        string ignoredSource;
+        HashSet<string> excluded;                            // ids from the Ignore setting
+        string excludedText;
 
         internal override string Status() {
             string what;
@@ -47,7 +47,7 @@ namespace HamAuto {
                 case Step.Gather: what = "채집"; break;
                 case Step.Stairs: what = "계단"; break;
                 case Step.Fight: what = "전투"; break;
-                case Step.Rest: what = "휴식"; break;
+                case Step.Meditate: what = "휴식"; break;
                 case Step.Eat: what = "식사"; break;
                 default: what = "이동"; break;
             }
@@ -68,9 +68,9 @@ namespace HamAuto {
             step = Step.None;
             target = -1;
             skip.Clear();
-            stalled.Clear();
+            outOfReach.Clear();
             tries.Clear();
-            lastHp = EClass.pc.hp;
+            hpSeen = EClass.pc.hp;
         }
 
         internal override void Tick() {
@@ -80,9 +80,7 @@ namespace HamAuto {
             // Asleep, paralyzed or in a menu: nothing to decide until the character can act again.
             if (pc.IsDisabled || EClass.ui.layers.Count > 0) return;
             if (ai is GoalEndTurn && ai.IsRunning) return;
-            if (lastHp == 0) lastHp = pc.hp;
-            if (pc.hp < lastHp) stalled.Clear();
-            lastHp = pc.hp;
+            NoteDamage(pc);
             int stopHp = plugin.ExploreStopHpPercent.Value;
             if (stopHp > 0 && pc.hp * 100 < pc.MaxHP * stopHp) { Auto.Stop("체력이 낮다"); return; }
 
@@ -109,6 +107,12 @@ namespace HamAuto {
             Decide();
         }
 
+        // A hit means something reached the character after all, so every hostile counts again.
+        void NoteDamage(Chara pc) {
+            if (hpSeen != 0 && pc.hp < hpSeen) outOfReach.Clear();
+            hpSeen = pc.hp;
+        }
+
         static bool Seen(int index) {
             int size = EClass._map.Size;
             return EClass._map.cells[index % size, index / size].isSeen;
@@ -120,10 +124,10 @@ namespace HamAuto {
             switch (step) {
                 case Step.Fight:
                     // A hostile the fight could not hurt, for example behind bars, is left alone until it hurts the character.
-                    if (foe != null && !foe.isDead && foe.ExistsOnMap && foe.hp >= foeHp && pc.hp >= fightHp) stalled.Add(foe.uid);
+                    if (foe != null && !foe.isDead && foe.ExistsOnMap && foe.hp >= foeHp && pc.hp >= fightHp) outOfReach.Add(foe.uid);
                     foe = null;
                     break;
-                case Step.Rest:
+                case Step.Meditate:
                     if (pc.hp <= restHp && pc.mana.value <= restMana) restFails++; else restFails = 0;
                     break;
                 case Step.Eat: {
@@ -152,10 +156,10 @@ namespace HamAuto {
             var pc = EClass.pc;
             var plugin = Plugin.Instance;
             if (Safety.Overweight()) { Auto.Stop("짐이 너무 무겁다"); return; }
-            if (TryRest() || TryEat()) return;
+            if (RestIfLow() || EatIfHungry()) return;
             Find found;
             if (!Scan(out found)) {
-                if (plugin.ExploreDescend.Value && TryStairs(true)) return;
+                if (plugin.ExploreDescend.Value && GoDown()) return;
                 // The game marks tiles as seen a moment after the character moves. Look once more before giving up.
                 if (idleFrame == 0) idleFrame = Time.frameCount;
                 if (Time.frameCount - idleFrame >= 30) Auto.Stop("더 탐험할 곳이 없다");
@@ -197,10 +201,10 @@ namespace HamAuto {
                 }
                 case Step.Trap: {
                     if (gap > 1) { Go(Step.Trap, at, 1, index); return; }
-                    var trap = (TraitTrap)found.Thing.trait;
+                    var device = (TraitTrap)found.Thing.trait;
                     Bump(index);
                     // The same roll as the game's own disarm act: a failed attempt can set the trap off.
-                    if (!trap.TryDisarmTrap(pc) && pc.Evalue(1656) < 3 && EClass.rnd(2) == 0) trap.ActivateTrap(pc);
+                    if (!device.TryDisarmTrap(pc) && pc.Evalue(1656) < 3 && EClass.rnd(2) == 0) device.ActivateTrap(pc);
                     EClass.player.EndTurn(false);
                     return;
                 }
@@ -252,7 +256,7 @@ namespace HamAuto {
             var charas = EClass._map.charas;
             for (int i = 0; i < charas.Count; i++) {
                 var c = charas[i];
-                if (c == null || c.isDead || !c.IsHostile() || c.IsPCFactionOrMinion || stalled.Contains(c.uid)) continue;
+                if (c == null || c.isDead || !c.IsHostile() || c.IsPCFactionOrMinion || outOfReach.Contains(c.uid)) continue;
                 int gap = pc.pos.Distance(c.pos);
                 if (gap >= bestGap || gap > 8 || !pc.CanSeeLos(c)) continue;
                 best = c;
@@ -272,7 +276,7 @@ namespace HamAuto {
 
         // ---- needs ----
 
-        bool TryRest() {
+        bool RestIfLow() {
             var plugin = Plugin.Instance;
             var pc = EClass.pc;
             int hp = plugin.ExploreRestHpPercent.Value, mana = plugin.ExploreRestManaPercent.Value;
@@ -281,11 +285,11 @@ namespace HamAuto {
             if (!low) return false;
             restHp = pc.hp;
             restMana = pc.mana.value;
-            Start(Step.Rest, -1, new AI_Meditate());
+            Start(Step.Meditate, -1, new AI_Meditate());
             return true;
         }
 
-        bool TryEat() {
+        bool EatIfHungry() {
             var pc = EClass.pc;
             int phase = pc.hunger.GetPhase();
             if (phase < StatsHunger.Hungry) return false;
@@ -303,25 +307,33 @@ namespace HamAuto {
 
         // ---- stairs ----
 
-        // Walks to the stairs down and takes them. With auto false this is the player's own request.
-        internal bool TryStairs(bool auto) {
-            var pc = EClass.pc;
-            var zone = EClass._zone;
-            if (zone.IsPCFaction || (zone.IsNefia && zone.Boss != null)) return false;
-            var stairs = Stairs(true);
+        // Takes the stairs down: walks there first, and the game enters them when the walk ends on them.
+        bool GoDown() {
+            var stairs = WayDown();
             if (stairs == null) return false;
             int index = Index(stairs.pos);
-            if (skip.Contains(index)) return false;
-            if (pc.pos.Equals(stairs.pos)) {
-                // Arrived without the game's automatic entry, which the player can switch off.
+            if (Index(EClass.pc.pos) != index) {
+                if (Bump(index)) return false;
                 ChangingZone = true;
-                if (!((TraitNewZone)stairs.trait).MoveZone()) { ChangingZone = false; skip.Add(index); return false; }
+                Start(Step.Stairs, index, new AI_Goto(stairs.pos, 0));
                 return true;
             }
-            if (Bump(index)) return false;
+            // Already standing on them, without the game's automatic entry, which the player can switch off.
             ChangingZone = true;
-            Start(Step.Stairs, index, new AI_Goto(stairs.pos, 0));
-            return true;
+            if (((TraitNewZone)stairs.trait).MoveZone()) return true;
+            ChangingZone = false;
+            skip.Add(index);
+            return false;
+        }
+
+        // The stairs down this job may take. None at home, none it gave up on, and none while the
+        // boss of the floor lives, because the game asks the player before it lets the party leave.
+        Thing WayDown() {
+            var zone = EClass._zone;
+            if (zone.IsPCFaction) return null;
+            if (zone.IsNefia && zone.Boss != null) return null;
+            var stairs = Stairs(true);
+            return stairs == null || skip.Contains(Index(stairs.pos)) ? null : stairs;
         }
 
         internal static Thing Stairs(bool down) {
@@ -340,27 +352,41 @@ namespace HamAuto {
 
         // ---- what is worth going to ----
 
+        // What one scan looks for, read from the settings and the zone once.
+        struct Interest {
+            internal bool Unseen, Items, Containers, Traps, Shrines, Plants, Veins, OwnLand, Protect;
+            internal bool OnTiles { get { return Items || Containers || Traps || Shrines; } }
+        }
+
+        static Interest Wishes() {
+            var plugin = Plugin.Instance;
+            var zone = EClass._zone;
+            bool home = zone.IsPCFaction && !ForceAway;
+            return new Interest {
+                Unseen = zone.UseFog || ForceFog,
+                Items = plugin.ExplorePickUp.Value && (!home || plugin.ExploreAtHome.Value),
+                Containers = plugin.ExploreChests.Value && !home,
+                Traps = plugin.ExploreTraps.Value && !home,
+                Shrines = plugin.ExploreShrines.Value && !home,
+                Plants = plugin.ExploreGather.Value,
+                Veins = plugin.ExploreMine.Value,
+                OwnLand = home,
+                Protect = plugin.ProtectOwned.Value
+            };
+        }
+
         // A flood over open ground from the character. The nearest thing of interest wins, and at
         // the same distance the more urgent kind. Only the game's pathfinder decides the real path.
         bool Scan(out Find found) {
             found = default(Find);
             var map = EClass._map;
             var pc = EClass.pc;
-            var plugin = Plugin.Instance;
-            var zone = EClass._zone;
             int size = map.Size;
             if (walked == null || walked.Length != size * size) { walked = new int[size * size]; looked = new int[size * size]; stamp = 0; }
             stamp++;
             queue.Clear();
-            bool home = zone.IsPCFaction && !ForceAway;
-            bool pick = plugin.ExplorePickUp.Value && (!home || plugin.ExploreAtHome.Value);
-            bool chests = plugin.ExploreChests.Value && !home;
-            bool traps = plugin.ExploreTraps.Value && !home;
-            bool shrines = plugin.ExploreShrines.Value && !home;
-            bool gather = plugin.ExploreGather.Value, mine = plugin.ExploreMine.Value;
-            bool fog = zone.UseFog || ForceFog;
-            bool protect = plugin.ProtectOwned.Value;
-            RefreshIgnored();
+            var want = Wishes();
+            ReadExcluded();
             bool any = false;
             int bestDepth = 0;
             walked[pc.pos.x + pc.pos.z * size] = stamp;
@@ -377,8 +403,7 @@ namespace HamAuto {
                         looked[index] = stamp;
                         if (!skip.Contains(index)) {
                             Find here;
-                            if (Look(map, cell, tx, tz, fog, pick, chests, traps, shrines, gather, mine, home, protect, out here)
-                                && (!any || here.Step < found.Step)) {
+                            if (Look(map, cell, tx, tz, ref want, out here) && (!any || here.Step < found.Step)) {
                                 found = here; any = true; bestDepth = depth;
                             }
                         }
@@ -392,95 +417,136 @@ namespace HamAuto {
             return any;
         }
 
-        bool Look(Map map, Cell cell, int x, int z, bool fog, bool pick, bool chests, bool traps, bool shrines, bool gather, bool mine, bool home, bool protect, out Find found) {
+        // What one tile offers: a place not seen yet, the most urgent thing lying on it, or work to gather.
+        bool Look(Map map, Cell cell, int x, int z, ref Interest want, out Find found) {
             found = new Find { X = x, Z = z };
-            var pc = EClass.pc;
             if (!cell.isSeen) {
-                if (!fog || cell.blocked) return false;
+                if (!want.Unseen || cell.blocked) return false;
                 found.Step = Step.Walk;
                 return true;
             }
+            if (want.OnTiles && OnTile(cell, ref want, ref found)) return true;
+            TaskPoint work = null;
+            if (want.Plants && cell.HasObj && !cell.HasBlock) work = WildPlant(map, cell, x, z, ref want);
+            if (work == null && want.Veins && cell.HasBlock) work = Vein(cell, x, z, want.Protect);
+            if (work == null) return false;
+            found.Step = Step.Gather;
+            found.Task = work;
+            return true;
+        }
+
+        // The most urgent thing on a seen tile, in the order of Step.
+        bool OnTile(Cell cell, ref Interest want, ref Find found) {
             var things = cell.Things;
-            if (things != null && things.Count > 0 && (pick || chests || traps || shrines)) {
-                Find best = found;
-                bool any = false;
-                for (int i = 0; i < things.Count; i++) {
-                    var t = things[i];
-                    if (t == null || t.isDestroyed || t.isHidden) continue;
-                    Step kind = Step.None;
-                    if (traps && t.IsInstalled && t.trait is TraitTrap) {
-                        if (((TraitTrap)t.trait).CanDisarmTrap) kind = Step.Trap;
-                    } else if (chests && t.trait is TraitContainer && Lootable(t)) {
-                        kind = Step.Chest;
-                    } else if (shrines && t.IsInstalled && t.trait is TraitShrine) {
-                        var shrine = (TraitShrine)t.trait;
-                        string id = shrine.Shrine.id;
-                        // A shrine that asks for a choice, or that calls a fight, is left to the player.
-                        if (shrine.CanUse(pc) && id != "material" && id != "armor" && id != "strife") kind = Step.Shrine;
-                    } else if (pick && t.placeState == PlaceState.roaming && Wanted(t)) {
-                        kind = Step.Item;
-                    }
-                    if (kind == Step.None || (any && kind >= best.Step)) continue;
-                    best.Step = kind; best.Thing = t; any = true;
-                }
-                if (any) { found = best; return true; }
+            if (things == null) return false;
+            Thing chosen = null;
+            Step urgency = Step.None;
+            for (int i = 0; i < things.Count; i++) {
+                var t = things[i];
+                if (t == null || t.isDestroyed || t.isHidden) continue;
+                Step kind = Kind(t, ref want);
+                if (kind == Step.None || (chosen != null && kind >= urgency)) continue;
+                chosen = t;
+                urgency = kind;
             }
-            if (gather && cell.HasObj && !cell.HasBlock) {
-                // On the player's land only wild plants count: nothing sown, nothing on a field.
-                if (!(home && protect && (cell.isModified || cell.IsFarmField || map.TryGetPlant(cell) != null))) {
-                    var harvest = TaskHarvest.TryGetAct(pc, new Point(x, z));
-                    if (harvest != null && harvest.mode == BaseTaskHarvest.HarvestType.Obj && !ignored.Contains(cell.sourceObj.alias)) {
-                        harvest.SetTarget(pc);
-                        if (!harvest.IsTooHard && !EClass._zone.IsCrime(pc, harvest)) { found.Step = Step.Gather; found.Task = harvest; return true; }
-                    }
-                }
-            }
-            if (mine && cell.HasBlock && System.Array.IndexOf(VeinCategories, cell.matBlock.category) >= 0 && !(protect && cell.isModified)) {
-                var point = new Point(x, z);
-                if (TaskMine.CanMine(point, pc.Tool)) {
-                    var task = new TaskMine { pos = point };
-                    task.SetTarget(pc);
-                    if (!task.IsTooHard && !EClass._zone.IsCrime(pc, task)) { found.Step = Step.Gather; found.Task = task; return true; }
-                }
-            }
+            if (chosen == null) return false;
+            found.Step = urgency;
+            found.Thing = chosen;
+            return true;
+        }
+
+        // The step a thing calls for, or none. A trap or a shrine that cannot be handled is nothing else either.
+        Step Kind(Thing t, ref Interest want) {
+            var snare = t.trait as TraitTrap;
+            if (want.Traps && snare != null && t.IsInstalled) return snare.CanDisarmTrap ? Step.Trap : Step.None;
+            if (want.Containers && t.trait is TraitContainer && WorthOpening(t)) return Step.Chest;
+            var shrine = t.trait as TraitShrine;
+            if (want.Shrines && shrine != null && t.IsInstalled) return Safe(shrine) ? Step.Shrine : Step.None;
+            if (want.Items && t.placeState == PlaceState.roaming && Wanted(t)) return Step.Item;
+            return Step.None;
+        }
+
+        // A shrine that asks for a choice, or that calls a fight, is left to the player.
+        static bool Safe(TraitShrine shrine) {
+            string id = shrine.Shrine.id;
+            return shrine.CanUse(EClass.pc) && id != "material" && id != "armor" && id != "strife";
+        }
+
+        // A plant to gather. On the player's land only wild ones count: nothing sown, nothing on a field.
+        TaskPoint WildPlant(Map map, Cell cell, int x, int z, ref Interest want) {
+            if (want.OwnLand && want.Protect && Tended(map, cell)) return null;
+            var harvest = TaskHarvest.TryGetAct(EClass.pc, new Point(x, z));
+            if (harvest == null || harvest.mode != BaseTaskHarvest.HarvestType.Obj || excluded.Contains(cell.sourceObj.alias)) return null;
+            harvest.SetTarget(EClass.pc);
+            return Doable(harvest) ? harvest : null;
+        }
+
+        static bool Tended(Map map, Cell cell) {
+            return map.TryGetPlant(cell) != null || cell.IsFarmField || cell.isModified;
+        }
+
+        // A vein of ore, gems or crystal in a wall the player did not build.
+        static TaskPoint Vein(Cell cell, int x, int z, bool protect) {
+            if (System.Array.IndexOf(VeinCategories, cell.matBlock.category) < 0 || (protect && cell.isModified)) return null;
+            var point = new Point(x, z);
+            if (!TaskMine.CanMine(point, EClass.pc.Tool)) return null;
+            var dig = new TaskMine { pos = point };
+            dig.SetTarget(EClass.pc);
+            return Doable(dig) ? dig : null;
+        }
+
+        static bool Doable(BaseTaskHarvest work) {
+            return !work.IsTooHard && !EClass._zone.IsCrime(EClass.pc, work);
+        }
+
+        // A container this job may open: lying or standing on the floor, nobody's property, not the
+        // shell of a creature, and either locked within the character's skill or holding something wanted.
+        bool WorthOpening(Thing box) {
+            if (box.placeState != PlaceState.roaming && !box.IsInstalled) return false;
+            if (box.isNPCProperty || box.isLostProperty || !box.c_idRefCard.IsEmpty()) return false;
+            if (box.trait is TraitChestMerchant || !box.trait.CanOpenContainer) return false;
+            if (box.c_lockLv > 0) return LockSkill(EClass.pc) > box.c_lockLv;
+            foreach (var item in box.things) if (Wanted(item)) return true;
             return false;
         }
 
-        // A container on the floor that this job may open: not someone's property, not a trap in
-        // disguise, and either locked within the character's skill or holding something wanted.
-        bool Lootable(Thing chest) {
-            if (chest.isNPCProperty || chest.isLostProperty || chest.trait is TraitChestMerchant || !chest.trait.CanOpenContainer) return false;
-            if (chest.placeState != PlaceState.roaming && !chest.IsInstalled) return false;
-            if (!chest.c_idRefCard.IsEmpty()) return false;
-            if (chest.c_lockLv > 0) {
-                var pc = EClass.pc;
-                // The game's own rule for an attempt: lockpicking skill, better with a lockpick.
-                bool lockpick = pc.things.Find<TraitLockpick>() != null;
-                int skill = lockpick ? pc.Evalue(280) + 10 : pc.Evalue(280) / 2 + 2;
-                return skill > chest.c_lockLv;
-            }
-            foreach (var item in chest.things) if (Wanted(item)) return true;
-            return false;
+        // The game's own rule for an attempt on a lock: the lockpicking skill, better with a lockpick.
+        static int LockSkill(Chara c) {
+            int skill = c.Evalue(280);
+            return c.things.Find<TraitLockpick>() != null ? skill + 10 : skill / 2 + 2;
         }
 
-        // An item the character would pick up: free to take, room in the bag, and let through by
-        // the game's own pickup filter and by the mod's ignore list.
+        // An item the character would pick up: free to take, not on the mod's ignore list, let
+        // through by the game's own pickup filter, and with room for it in the bag.
         bool Wanted(Thing t) {
-            if (t == null || t.isDestroyed || t.isNPCProperty || t.ignoreAutoPick || t.isHidden || t.isMasked) return false;
-            if (ignored.Contains(t.id) || ignored.Contains(t.category.id) || ignored.Contains(t.category.GetRoot().id)) return false;
-            if (!EClass.pc.things.GetDest(t).IsValid) return false;
+            if (t == null || t.isDestroyed || t.isHidden || t.isMasked) return false;
+            if (t.isNPCProperty || t.ignoreAutoPick || Excluded(t)) return false;
+            return PickupFilterAllows(t) && EClass.pc.things.GetDest(t).IsValid;
+        }
+
+        bool Excluded(Thing t) {
+            var category = t.category;
+            return excluded.Contains(t.id) || excluded.Contains(category.id) || excluded.Contains(category.GetRoot().id);
+        }
+
+        // The filter of the game's automatic pickup, as Chara applies it to the items on the tile
+        // the character steps on. Compare with the game after an update.
+        static bool PickupFilterAllows(Thing t) {
             if (!EClass.core.config.game.advancedMenu) return true;
-            var filter = EClass.player.dataPick;
-            if ((filter.noRotten && t.IsDecayed) || (filter.onlyRottable && t.trait.Decay == 0)) return false;
-            if (filter.userFilter) {
-                var result = filter.IsFilterPass(t.GetName(NameStyle.Full, 1));
-                if (result == Window.SaveData.FilterResult.PassWithoutFurtherTest) return true;
-                if (result == Window.SaveData.FilterResult.Block) return false;
+            var rule = EClass.player.dataPick;
+            var group = t.category.GetRoot().id.ToEnum<ContainerFlag>();
+            if (group == ContainerFlag.none) group = ContainerFlag.other;
+            if (rule.noRotten && t.IsDecayed) return false;
+            if (rule.onlyRottable && t.trait.Decay == 0) return false;
+            if (rule.userFilter) {
+                switch (rule.IsFilterPass(t.GetName(NameStyle.Full, 1))) {
+                    case Window.SaveData.FilterResult.PassWithoutFurtherTest: return true;
+                    case Window.SaveData.FilterResult.Block: return false;
+                }
             }
-            if (filter.advDistribution) return filter.cats.Contains(t.category.uid);
-            var flag = t.category.GetRoot().id.ToEnum<ContainerFlag>();
-            if (flag == ContainerFlag.none) flag = ContainerFlag.other;
-            return !filter.flag.HasFlag(flag);
+            if (!rule.advDistribution) return !rule.flag.HasFlag(group);
+            foreach (int uid in rule.cats) if (uid == t.category.uid) return true;
+            return false;
         }
 
         bool Take(Thing t) {
@@ -497,11 +563,11 @@ namespace HamAuto {
             return true;
         }
 
-        void RefreshIgnored() {
-            string source = Plugin.Instance.ExploreIgnore.Value ?? "";
-            if (ignored != null && source == ignoredSource) return;
-            ignoredSource = source;
-            ignored = new HashSet<string>(source.Split(',').Select(s => s.Trim()).Where(s => s.Length > 0));
+        void ReadExcluded() {
+            string text = Plugin.Instance.ExploreIgnore.Value ?? "";
+            if (excluded != null && text == excludedText) return;
+            excludedText = text;
+            excluded = new HashSet<string>(text.Split(',').Select(s => s.Trim()).Where(s => s.Length > 0));
         }
     }
 
