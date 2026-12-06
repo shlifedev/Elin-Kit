@@ -163,6 +163,24 @@ public sealed class LabFixture : BaseUnityPlugin {
                     var f=EClass.sources.floors.rows.First(t=>t.id>0 && t.id!=EClass.pc.pos.sourceFloor.id);
                     floorBefore=EClass.pc.pos.sourceFloor.id.ToString();Cmd("world.tile.floor",f.id.ToString(),"","0");
                     if(EClass.pc.pos.sourceFloor.id!=f.id)throw new Exception("Floor did not change");Report("FLOOR "+floorBefore+" -> "+f.id);break;
+                case "height": {
+                    // One command call is one build-mode tick: the center moves by the radius, Shift-style steps flatten at once.
+                    var pos=EClass.pc.pos;var hc=pos.cell;int h0=hc.height,top=EClass.setting.maxGenHeight;
+                    Cmd("world.tile.height","up","3","0");
+                    int raised=hc.height;
+                    if(raised!=Math.Min(h0+3,top))throw new Exception("Height did not rise "+h0+" -> "+raised);
+                    Cmd("world.tile.height","down","3","0");
+                    if(hc.height!=Math.Max(raised-3,0))throw new Exception("Height did not fall "+raised+" -> "+hc.height);
+                    Cmd("world.tile.height","up","1","1");
+                    Cmd("world.tile.height","flatten","2","1");
+                    var uneven=new List<string>();
+                    EClass._map.ForeachSphere(pos.x,pos.z,2,q=>{if(q.cell.IsFloorWater==hc.IsFloorWater&&q.cell.height!=hc.height)uneven.Add(q.x+","+q.z);});
+                    if(uneven.Count>0)throw new Exception("Flatten left "+string.Join(" ",uneven));
+                    bool rejected=false;
+                    try{Cmd("world.tile.height","sideways","3","0");}catch(ArgumentException){rejected=true;}
+                    if(!rejected)throw new Exception("Unknown height mode accepted");
+                    Report("HEIGHT "+h0+" -> "+raised+" -> flat "+hc.height);break;
+                }
                 case "travel":
                     travelFrom=EClass._zone.uid.ToString();
                     var z=EClass.game.spatials.Zones.First(t=>t.uid!=EClass._zone.uid && t.IsTown && !t.IsClosed && !t.IsInstance);

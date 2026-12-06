@@ -28,7 +28,7 @@ namespace ElinDevTools {
             IcPuzzle="", IcHeart="", IcBug="", IcNote="", IcTiles="", IcBrush="", IcCat="",
             IcCamera="", IcCloud="", IcSun="", IcMoon="", IcUndo="", IcExpand="", IcShrink="",
             IcPin="", IcUp="", IcDown="", IcBag="", IcTable="", IcSmile="", IcAddUser="",
-            IcFolderOpen="", IcHelp="", IcDice="", IcZoomIn="", IcSkull="", IcSwords="";
+            IcFolderOpen="", IcHelp="", IcDice="", IcZoomIn="", IcSkull="", IcSwords="", IcTerrain="";
 
         float ui=1f;
         int F=12;

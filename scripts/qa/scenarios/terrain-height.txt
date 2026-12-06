@@ -1,0 +1,30 @@
+# Terrain height tool: palette chip, options page, raising, flattening and English labels.
+load
+open
+wait|60
+unlock
+wait|10
+tool|Terrain
+go|world.height
+wait|20
+assert-tool|Terrain
+shot|60-height-page
+act|0|3
+act|0|3
+act|0|3
+wait|20
+assert-status|칸 변경
+state
+shot|61-height-raised
+do|world.tile.height|flatten|4|1
+wait|20
+assert-status|평탄화
+shot|62-height-flat
+language|EN
+wait|15
+shot|63-height-english
+language|KR
+wait|10
+tool|Select
+assert-tool|Select
+state

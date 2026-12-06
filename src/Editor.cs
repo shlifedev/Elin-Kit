@@ -26,7 +26,7 @@ namespace ElinDevTools {
         static readonly Dictionary<string,string> pageIcons=new Dictionary<string,string>{
             {"overview",IcHome},{"sandbox",IcSave},{"scenarios",IcChecklist},{"editor.quick",IcBolt},{"content.items",IcBox},{"content.inventory",IcBag},
             {"content.craft",IcWrench},{"content.data",IcLibrary},{"activities.minigames",IcGamepad},{"content.actors",IcPerson},{"content.states",IcPulse},
-            {"content.social",IcPeople},{"content.combat",IcShield},{"content.magic",IcBolt},{"world.map",IcMap},{"world.tile",IcTiles},{"world.area",IcGrid},
+            {"content.social",IcPeople},{"content.combat",IcShield},{"content.magic",IcBolt},{"world.map",IcMap},{"world.tile",IcTiles},{"world.area",IcGrid},{"world.height",IcTerrain},
             {"world.path",IcTarget},{"world.zone",IcWorld},{"world.dungeon",IcLayers},{"world.weather",IcCloud},{"world.farm",IcSun},{"world.fish",IcPin},
             {"world.build",IcHome},{"world.home",IcFlag},{"world.civic",IcDoc},{"world.trade",IcCart},{"world.faction",IcFlag},{"world.quest",IcBook},
             {"world.event",IcWarn},{"world.faith",IcSun},{"render.scene",IcEye},{"render.compare",IcPicture},{"render.media",IcSound},{"render.frames",IcChart},
@@ -178,19 +178,17 @@ namespace ElinDevTools {
             ToolButton(ref x,Tool.Place,IcAdd,"배치","배치 도구\n에셋 브라우저에서 고른 아이템·인물을 클릭한 칸에 만듭니다.");
             ToolButton(ref x,Tool.Paint,IcBrush,"칠하기","칠하기 도구\n고른 바닥·벽·오브젝트를 끌어서 칠합니다.");
             ToolButton(ref x,Tool.Erase,IcErase,"지우기","지우기 도구\n클릭한 칸의 오브젝트, 없으면 벽을 지웁니다.");
-            if(brush!=null && PaletteChipWidth()>0) {
-                x+=S(5);
-                float cw=PaletteChipWidth();
-                var chip=new Rect(x,y,cw,bh);
-                Fill(chip,new Color32(46,46,46,255));Outline(chip,new Color32(30,30,30,255));
-                DrawThumb(new Rect(chip.x+S(2),chip.y+1,bh-2,bh-2),AssetThumb(brush));
-                DrawName(new Rect(chip.x+bh+S(2),chip.y,cw-bh-S(22),bh),brush.Name,sLabel);
-                var close=new Rect(chip.xMax-S(18),chip.y,S(18),bh);
-                Glyph(close,IcClose,Over(close)?(Color)kBright:(Color)kDim);if(!hasIcons)Text(close,"×",sCenter);
-                Tip(chip,"현재 브러시 · "+brush.Name+"\n클릭하면 인스펙터에서 옵션을 엽니다.");
-                if(Pressed(close)){brush=null;if(tool==Tool.Place||tool==Tool.Paint)tool=Tool.Select;}
-                else if(Pressed(chip))Select(new Sel{Kind=SelKind.Asset,Asset=brush});
-                x=chip.xMax;
+            ToolButton(ref x,Tool.Terrain,IcTerrain,"높이","지형 높이 도구\n누르고 있으면 브러시 범위의 땅을 평탄화하거나 올리고 내립니다.\n끌기: 브러시 이동 · Shift: 한 단계씩");
+            if(PaletteChipWidth()>0) {
+                if(tool==Tool.Terrain) {
+                    int hit=PaletteChip(ref x,y,bh,r=>Glyph(r,IcTerrain,kAccent),HeightSummary(),"지형 높이 도구\n클릭하면 인스펙터에서 모드와 브러시 반경을 바꿉니다.");
+                    if(hit==2)tool=Tool.Select;
+                    else if(hit==1)Go(HeightPage);
+                } else {
+                    int hit=PaletteChip(ref x,y,bh,r=>DrawThumb(r,AssetThumb(brush)),brush.Name,"현재 브러시 · "+brush.Name+"\n클릭하면 인스펙터에서 옵션을 엽니다.");
+                    if(hit==2){brush=null;if(tool==Tool.Place||tool==Tool.Paint)tool=Tool.Select;}
+                    else if(hit==1)Select(new Sel{Kind=SelKind.Asset,Asset=brush});
+                }
             }
             x+=S(5);
             if(WorldReady) {
@@ -202,11 +200,24 @@ namespace ElinDevTools {
                 x+=S(28);
             }
         }
+        // The chip beside the tools shows the current brush. Returns 1 for a click and 2 for its close button.
+        int PaletteChip(ref float x,float y,float bh,Action<Rect> icon,string name,string tip) {
+            x+=S(5);
+            var chip=new Rect(x,y,PaletteChipWidth(),bh);
+            Fill(chip,new Color32(46,46,46,255));Outline(chip,new Color32(30,30,30,255));
+            icon(new Rect(chip.x+S(2),chip.y+1,bh-2,bh-2));
+            DrawName(new Rect(chip.x+bh+S(2),chip.y,chip.width-bh-S(22),bh),name,sLabel);
+            var close=new Rect(chip.xMax-S(18),chip.y,S(18),bh);
+            Glyph(close,IcClose,Over(close)?(Color)kBright:(Color)kDim);if(!hasIcons)Text(close,"×",sCenter);
+            Tip(chip,tip);
+            x=chip.xMax;
+            return Pressed(close)?2:Pressed(chip)?1:0;
+        }
         void ToolButton(ref float x,Tool t,string glyph,string fallback,string tip) {
             var r=new Rect(x,paletteRect.y+S(3),S(hasIcons?28:42),paletteRect.height-S(6));
-            bool usable=t==Tool.Play||t==Tool.Select||t==Tool.Erase||(brush!=null&&(t==Tool.Place)==(brush.Kind=="thing"||brush.Kind=="chara")&&(brush.Kind=="thing"||brush.Kind=="chara"||brush.Kind=="floor"||brush.Kind=="block"||brush.Kind=="obj"));
+            bool usable=t==Tool.Play||t==Tool.Select||t==Tool.Erase||t==Tool.Terrain||(brush!=null&&(t==Tool.Place)==(brush.Kind=="thing"||brush.Kind=="chara")&&(brush.Kind=="thing"||brush.Kind=="chara"||brush.Kind=="floor"||brush.Kind=="block"||brush.Kind=="obj"));
             if(IconButton(r,glyph,fallback,tip+(usable?"":"\n\n먼저 에셋 브라우저에서 "+(t==Tool.Place?"아이템이나 인물":"바닥·벽·오브젝트")+"을 고르세요."),tool==t,usable?(Color?)null:new Color32(110,110,110,255))) {
-                if(usable)tool=t;
+                if(usable){tool=t;if(t==Tool.Terrain)Go(HeightPage);}
                 else{ShowPanel("assets");SetBrowserKind(t==Tool.Place?"thing":"floor");}
             }
             x+=r.width+S(2);

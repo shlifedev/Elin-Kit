@@ -39,7 +39,7 @@ An `Arg` supplies a label, default, hint and source. A catalog ID as the source 
 | `Sandbox.cs`, `SandboxGuard.cs` | Write gate, cloning, checkpoint and restore operations, Harmony isolation hooks |
 | `SandboxSnapshot.cs`, `SandboxFiles.cs` | Capture the in-memory world on disk and copy files safely |
 | `Content*.cs` | Items, characters, combat, spells and crafting commands and catalogs |
-| `World*.cs`, `TerrainArea.cs` | Maps, terrain, travel, weather, daily life, settlements and story |
+| `World*.cs`, `TerrainArea.cs`, `TerrainHeight.cs` | Maps, terrain, the terrain height brush, travel, weather, daily life, settlements and story |
 | `Render*.cs` | Scene previews, A/B captures, frame times, effects and sounds. `RenderIndex.cs` holds static resource paths. |
 | `Activities.cs`, `Automation.cs` | Minigames and the QA harness's single-line `Automate` interface, respectively |
 

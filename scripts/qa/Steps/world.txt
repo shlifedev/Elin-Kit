@@ -1,6 +1,7 @@
 cmd|render.export
 cmd|render.restore
 floor
+height
 cmd|area.prepare|1|1|1|
 cmd|area.apply
 cmd|world.weather.inspect

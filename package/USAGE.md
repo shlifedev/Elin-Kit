@@ -13,7 +13,7 @@ The editor supports English, Japanese, Simplified and Traditional Chinese, Korea
 | Location | Controls |
 |---|---|
 | Top bar | Save protection status, dock visibility, UI scale and language |
-| Bottom edge of the map | Play, select, place, paint and erase tools, current brush, select player and focus camera |
+| Bottom edge of the map | Play, select, place, paint, erase and terrain height tools, current brush, select player and focus camera |
 | First left column | **Tools** tree and search, **Hierarchy** for characters, objects and inventory, **Cheats** for combat, healing and the test map |
 | Second left column | **Inspector** for the selected asset, character, item or tile. You can use the map with both columns open. |
 | Bottom dock | **Assets**, **Console**, scenarios, game data, image comparison and frame times |
@@ -36,6 +36,7 @@ Drag the divider between columns to change their relative widths. Drag the edge 
 - **Items.** Double-click an item thumbnail in **Assets → Items** to add it to the bag. A single click equips the placement tool. Click a tile or drag the asset onto the map to place it. Set quantity, material, blessing and enhancement under **Spawn options** in the Inspector.
 - **Characters.** Double-click a character in Assets to summon it beside the player, or select it and click a tile to summon it there.
 - **Terrain.** Select a floor, wall or object and drag to paint. Erase removes the object first, then the wall if the tile has no object.
+- **Terrain height.** The height tool, the last tool at the bottom of the map, follows the rules of the build mode terrain tool. Hold the left mouse button on the map to flatten, raise or lower the ground in a round brush every 0.1 seconds. Drag while holding to move the brush. Hold Shift to change one step at a time; with Flatten, Shift levels the brush to the center tile immediately. Picking the tool opens **Tools → Map & world → Terrain height**, where you choose the mode and a brush radius from 1 to 12. That page can also apply a single step to the selected tile. The world map has no editable terrain.
 - **Editing.** Use Select to inspect a character, item or tile. Click the same tile again to cycle through overlapping targets. Click or drag HP and MP bars. Drag a numeric label left or right (hold Shift for ×10), or use −/+. Choose race, job, material and status from illustrated lists.
 - **Quick actions.** Right-click the map or a Hierarchy entry to teleport, walk, kill, recruit, delete or move an item into the bag.
 - **Spells, conditions, effects and sounds.** Double-click an asset to use it on the current target, apply it or play it.
