@@ -1,8 +1,8 @@
 # Changelog
 
-Player-facing changes in each release, newest first. Publishing to the Steam Workshop sends the newest section as the item's change note, which appears on its **Change Notes** tab. See [release notes](scripts/docs/release.md#release-notes) for the format.
+Player-facing changes to Elin Kit, newest first, in one section per `<major>.<minor>` series. Add new entries to the top section. Each Steam Workshop release gets the next patch number, and the entries added since the previous release become its change note on the item's **Change Notes** tab. See [release notes](../../scripts/docs/release.md#release-notes) for the format.
 
-## 2.1.0 - 2026-12-06
+## 2.1
 
 ### Cheats
 - Cheats are grouped by category under **Workspace → Cheats** in the Tools tree. Click Cheats to see every category, or one category to see only that one.
@@ -17,9 +17,13 @@ Player-facing changes in each release, newest first. Publishing to the Steam Wor
 ### Map editing
 - **Terrain height** tool with build mode rules: hold on the map to flatten, raise or lower the ground in a round brush. Its mode and brush radius are in the new **Terrain height** tab next to Assets.
 
+### Tools tree
+- **Favorites** are always at the top of the Tools tree. Hover a page or action and click the star at the end of its row, or right-click the row, to add or remove it. Right-click a favorite to move it up or down.
+
 ### Fixes
+- Remove from favorites and the favorites hint showed wrong text in every language other than Korean.
 - Quick value buttons in number rows are hidden rather than cut off in narrow docks.
 
-## 2.0.0 - 2026-12-04
+## 2.0
 
 - Visual editor that opens inside Elin, replacing the form-based 1.0: asset browser, map tools, Inspector, Hierarchy, save sandbox, scenarios, game data tables and console.

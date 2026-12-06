@@ -3,58 +3,193 @@
 
 function Get-RepoRoot { Split-Path $PSScriptRoot }
 
-function Get-WorkshopPackageFiles { 'package.xml', 'preview.jpg', 'USAGE.md', 'flag-icons-LICENSE.txt' }
+# Each mod lives in mods/<Name>/ with mod.json, src/, package/, CHANGELOG.md and touchpoints.json.
+# The build, QA and packaging scripts in scripts/ are shared and take -Mod <Name> (default HamElinKit).
+function Get-ModRoot([string]$Mod = 'HamElinKit') { Join-Path (Get-RepoRoot) "mods/$Mod" }
 
-# The plugin version declared in src/Lab.cs.
-function Get-PluginVersion {
-    $source = [IO.File]::ReadAllText((Join-Path (Get-RepoRoot) 'src/Lab.cs'))
-    $match = [regex]::Match($source, '\[BepInPlugin\("local\.elin\.devtools",\s*"Elin Kit",\s*"([0-9]+\.[0-9]+\.[0-9]+)"\)\]')
-    if (!$match.Success) { throw 'BepInPlugin version not found in src/Lab.cs.' }
-    $match.Groups[1].Value
+function Get-ModNames {
+    Get-ChildItem -LiteralPath (Join-Path (Get-RepoRoot) 'mods') -Directory |
+        Where-Object { Test-Path -LiteralPath (Join-Path $_.FullName 'mod.json') } |
+        ForEach-Object Name
 }
 
-# The newest CHANGELOG.md section as Steam BBCode, for the Workshop "Change Notes" tab.
-# Sections start with "## <version> - <date>". Supported markup: "- " bullets, "### " subheadings,
-# **bold** and `code`. The section version must match the plugin version.
-function Get-ReleaseNotes {
-    $path = Join-Path (Get-RepoRoot) 'CHANGELOG.md'
-    if (!(Test-Path -LiteralPath $path)) { throw 'CHANGELOG.md is missing.' }
+# Reads mods/<Name>/mod.json. "version" holds only <major>.<minor>; each release adds the patch number.
+function Get-ModConfig([string]$Mod = 'HamElinKit') {
+    if ($Mod -notmatch '^[A-Za-z][A-Za-z0-9]*$') { throw "Invalid mod name: $Mod" }
+    $root = Get-ModRoot $Mod
+    $path = Join-Path $root 'mod.json'
+    if (!(Test-Path -LiteralPath $path)) { throw "Unknown mod '$Mod'. Expected $path." }
+    $config = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json
+    foreach ($key in 'name', 'version', 'assembly', 'namespace', 'resourcePrefix', 'packageFolder') {
+        if ([string]::IsNullOrWhiteSpace($config.$key)) { throw "mods/$Mod/mod.json is missing '$key'." }
+    }
+    if ($config.version -notmatch '^[0-9]+\.[0-9]+$') {
+        throw "mods/$Mod/mod.json version must be <major>.<minor>, such as 2.1. Releases assign the patch number."
+    }
+    if ($config.workshopItemId -and $config.workshopItemId -notmatch '^[1-9][0-9]*$') { throw "mods/$Mod/mod.json has an invalid workshopItemId." }
+    $files = @($config.packageFiles | Where-Object { $_ })
+    if ($files.Count -eq 0) { throw "mods/$Mod/mod.json must list packageFiles." }
+    [pscustomobject]@{
+        Mod            = $Mod
+        Root           = $root
+        Name           = [string]$config.name
+        Series         = [string]$config.version
+        Assembly       = [string]$config.assembly
+        Namespace      = [string]$config.namespace
+        ResourcePrefix = [string]$config.resourcePrefix
+        PackageFolder  = [string]$config.packageFolder
+        PackageFiles   = $files
+        WorkshopItemId = [string]$config.workshopItemId
+        Shared         = @($config.shared | Where-Object { $_ })
+    }
+}
+
+# Runs git in the repository and returns its output lines decoded as UTF-8. Returns $null when git fails.
+function Invoke-RepoGit {
+    $encoding = [Console]::OutputEncoding
+    try {
+        [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
+        $output = & git -C (Get-RepoRoot) @args 2>$null
+        if ($LASTEXITCODE) { return $null }
+        return , @($output)
+    } catch {
+        return $null
+    } finally {
+        [Console]::OutputEncoding = $encoding
+    }
+}
+
+# Published releases are tagged <Mod>/v<major>.<minor>.<patch> on the published commit, oldest first.
+function Get-ReleaseTags([string]$Mod) {
+    $pattern = '^' + [regex]::Escape($Mod) + '/v([0-9]+)\.([0-9]+)\.([0-9]+)$'
+    $tags = Invoke-RepoGit tag --list "$Mod/v*"
+    @($tags | Where-Object { $_ } | ForEach-Object {
+        if ($_ -match $pattern) {
+            [pscustomobject]@{ Tag = $_; Version = [version]"$($Matches[1]).$($Matches[2]).$($Matches[3])" }
+        }
+    } | Sort-Object Version)
+}
+
+function Get-LastRelease([string]$Mod) { Get-ReleaseTags $Mod | Select-Object -Last 1 }
+
+# The version of the next release: <major>.<minor> from mod.json and the patch after the last release
+# of that series. A new series starts at patch 0.
+function Get-NextVersion([string]$Mod = 'HamElinKit') {
+    $series = [version](Get-ModConfig $Mod).Series
+    $same = @(Get-ReleaseTags $Mod | Where-Object { $_.Version.Major -eq $series.Major -and $_.Version.Minor -eq $series.Minor })
+    $patch = if ($same.Count) { $same[-1].Version.Build + 1 } else { 0 }
+    "$($series.Major).$($series.Minor).$patch"
+}
+
+# Repository paths whose changes require a new release of the mod.
+function Get-ModInputs([string]$Mod) {
+    @("mods/$Mod/", 'scripts/Build.ps1') + @((Get-ModConfig $Mod).Shared | ForEach-Object { "shared/$_/" })
+}
+
+# The mods to publish. 'changed' selects mods without a release tag and mods whose inputs changed
+# since their last release tag. 'all' selects every mod. Anything else is a comma-separated list of names.
+function Get-ReleasePlan([string]$Selection = 'changed') {
+    $names = if ($Selection -in 'changed', 'all') { @(Get-ModNames) } else { @($Selection -split '[,\s]+' | Where-Object { $_ }) }
+    foreach ($name in $names) {
+        $config = Get-ModConfig $name
+        $last = Get-LastRelease $name
+        $reason = $null
+        if ($Selection -ne 'changed') { $reason = 'requested' }
+        elseif (!$last) { $reason = 'first release' }
+        else {
+            $changed = Invoke-RepoGit diff --name-only $last.Tag HEAD -- @(Get-ModInputs $name)
+            if ($null -eq $changed) { throw "git diff $($last.Tag)..HEAD failed for $name." }
+            if ($changed.Count) { $reason = "$($changed.Count) files changed since $($last.Tag)" }
+        }
+        if (!$reason) { continue }
+        [pscustomobject]@{
+            Mod            = $name
+            Name           = $config.Name
+            Version        = Get-NextVersion $name
+            Previous       = if ($last) { $last.Tag } else { '' }
+            WorkshopItemId = $config.WorkshopItemId
+            Reason         = $reason
+        }
+    }
+}
+
+# One CHANGELOG line as Steam BBCode. SteamCMD reads the note from a quoted VDF value.
+function ConvertTo-SteamText([string]$Text) {
+    $text = $Text.Trim().Replace('"', "'").Replace('\', '/')
+    $text = [regex]::Replace($text, '\*\*(.+?)\*\*', '[b]$1[/b]')
+    [regex]::Replace($text, '`([^`]+)`', '$1')
+}
+
+# The change note of a release as Steam BBCode, for the Workshop "Change Notes" tab.
+# The newest section of mods/<Mod>/CHANGELOG.md is "## <major>.<minor>" and must match mod.json.
+# The note lists the entries of that section that were not in the CHANGELOG at the previous release
+# tag, under their "### " subheadings. Without a previous release it lists the whole section.
+# Supported markup: "- " bullets with indented continuation lines, "### " subheadings, **bold** and `code`.
+function Get-ReleaseNotes([string]$Mod = 'HamElinKit', [string]$Version, [string]$Since) {
+    $config = Get-ModConfig $Mod
+    if (!$Version) { $Version = Get-NextVersion $Mod }
+    if (!$Version.StartsWith("$($config.Series).")) { throw "Version $Version is outside the $($config.Series) series in mods/$Mod/mod.json." }
+    if (!$PSBoundParameters.ContainsKey('Since')) {
+        $last = Get-LastRelease $Mod
+        $Since = if ($last) { $last.Tag } else { '' }
+    }
+    $path = Join-Path $config.Root 'CHANGELOG.md'
+    if (!(Test-Path -LiteralPath $path)) { throw "mods/$Mod/CHANGELOG.md is missing." }
     $lines = [IO.File]::ReadAllText($path) -split '\r?\n'
     $start = -1
     for ($i = 0; $i -lt $lines.Length; $i++) { if ($lines[$i] -match '^## ') { $start = $i; break } }
-    if ($start -lt 0) { throw 'CHANGELOG.md has no "## <version> - <date>" section.' }
-    $head = [regex]::Match($lines[$start], '^## +([0-9]+\.[0-9]+\.[0-9]+) +- +([0-9]{4}-[0-9]{2}-[0-9]{2}) *$')
-    if (!$head.Success) { throw "CHANGELOG.md section heading must read '## <version> - <yyyy-mm-dd>': $($lines[$start])" }
-    $version = $head.Groups[1].Value
-    $plugin = Get-PluginVersion
-    if ($version -ne $plugin) { throw "The newest CHANGELOG.md section is $version but src/Lab.cs declares $plugin. Add release notes for $plugin." }
+    $head = if ($start -ge 0) { [regex]::Match($lines[$start], '^## +([0-9]+\.[0-9]+) *$') }
+    if (!$head -or !$head.Success) { throw "The newest section of mods/$Mod/CHANGELOG.md must be headed '## $($config.Series)'." }
+    if ($head.Groups[1].Value -ne $config.Series) {
+        throw "The newest section of mods/$Mod/CHANGELOG.md is $($head.Groups[1].Value) but mod.json declares $($config.Series). Start a '## $($config.Series)' section."
+    }
+
+    # Lines already published with the previous release.
+    $known = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+    if ($Since) {
+        $old = Invoke-RepoGit show "${Since}:mods/$Mod/CHANGELOG.md"
+        # Releases from before the mods/ layout kept the only mod's CHANGELOG at the repository root.
+        if ($null -eq $old) { $old = Invoke-RepoGit show "${Since}:CHANGELOG.md" }
+        foreach ($line in @($old)) { if ($line) { [void]$known.Add($line.Trim()) } }
+    }
+
+    $items = [Collections.Generic.List[object]]::new()
+    $heading = ''
+    $current = $null
+    for ($i = $start + 1; $i -lt $lines.Length -and $lines[$i] -notmatch '^## '; $i++) {
+        $line = $lines[$i].TrimEnd()
+        if ($line -match '^### +(.+)$') { $heading = $Matches[1]; $current = $null; continue }
+        if ($line -eq '') { $current = $null; continue }
+        if ($current -and $line -match '^ +\S') { $current.Text += ' ' + $line.Trim(); continue }
+        $current = [pscustomobject]@{ Heading = $heading; Bullet = $line -match '^- +'; Key = $line.Trim(); Text = $line -replace '^- +', '' }
+        $items.Add($current)
+    }
+
     $body = [Collections.Generic.List[string]]::new()
+    $group = $null
     $inList = $false
-    for ($i = $start + 1; $i -lt $lines.Length; $i++) {
-        $line = $lines[$i]
-        if ($line -match '^## ') { break }
-        $text = $line.TrimEnd()
-        # SteamCMD reads the note from a quoted VDF value.
-        $text = $text.Replace('"', "'").Replace('\', '/')
-        $text = [regex]::Replace($text, '\*\*(.+?)\*\*', '[b]$1[/b]')
-        $text = [regex]::Replace($text, '`([^`]+)`', '$1')
-        if ($text -match '^- +(.+)$') {
-            if (!$inList) { $body.Add('[list]'); $inList = $true }
-            $body.Add('[*]' + $Matches[1])
-            continue
+    foreach ($item in $items) {
+        if ($known.Contains($item.Key)) { continue }
+        if ($item.Heading -ne $group) {
+            if ($inList) { $body.Add('[/list]'); $inList = $false }
+            if ($item.Heading) { $body.Add('[b]' + (ConvertTo-SteamText $item.Heading) + '[/b]') }
+            $group = $item.Heading
         }
-        if ($inList -and $text -match '^ +(.+)$') { $body[$body.Count - 1] += ' ' + $Matches[1]; continue }
-        if ($inList) { $body.Add('[/list]'); $inList = $false }
-        if ($text -match '^### +(.+)$') { $body.Add('[b]' + $Matches[1] + '[/b]'); continue }
-        if ($text -ne '' -or ($body.Count -gt 0 -and $body[$body.Count - 1] -ne '')) { $body.Add($text) }
+        if ($item.Bullet) {
+            if (!$inList) { $body.Add('[list]'); $inList = $true }
+            $body.Add('[*]' + (ConvertTo-SteamText $item.Text))
+        } else {
+            if ($inList) { $body.Add('[/list]'); $inList = $false }
+            $body.Add((ConvertTo-SteamText $item.Text))
+        }
     }
     if ($inList) { $body.Add('[/list]') }
-    while ($body.Count -gt 0 -and $body[$body.Count - 1] -eq '') { $body.RemoveAt($body.Count - 1) }
-    if ($body.Count -eq 0) { throw "CHANGELOG.md section $version is empty." }
-    $bbcode = "[b]Elin Kit $version[/b]`n" + ($body -join "`n")
+    $hasEntries = $body.Count -gt 0
+    if (!$hasEntries) { $body.Add('Maintenance update.') }
+    $bbcode = "[b]$(ConvertTo-SteamText $config.Name) $Version[/b]`n" + ($body -join "`n")
     # Steam limits Workshop text fields to 8000 characters; leave room for the build line.
-    if ($bbcode.Length -gt 7500) { throw "Release notes for $version are $($bbcode.Length) characters. Keep them under 7500." }
-    [pscustomobject]@{ Version = $version; Date = $head.Groups[2].Value; BBCode = $bbcode }
+    if ($bbcode.Length -gt 7500) { throw "Release notes for $Mod $Version are $($bbcode.Length) characters. Keep them under 7500." }
+    [pscustomobject]@{ Version = $Version; Since = $Since; HasEntries = $hasEntries; BBCode = $bbcode }
 }
 
 # Finds the Elin install. Order: explicit argument, ELIN_ROOT, elin.local.json, Steam libraries.

@@ -1,14 +1,15 @@
 param([Parameter(Mandatory = $true)][string]$Script,
-      [string]$SourceSlot, [string]$GameRoot, [string]$Dll,
+      [string]$SourceSlot, [string]$GameRoot, [string]$Dll, [string[]]$ExtraMod = @(),
       [int]$Width = 1600, [int]$Height = 900, [int]$TimeoutSeconds = 420, [switch]$Keep)
 # Captures the editor interface in an isolated player, one PNG per `shot|name` step.
+# -ExtraMod <Name> also loads the built DLL of another mod in mods/, driven with `call|Type|Method|argument` steps.
 # Script is a step file (see scripts/qa/scenarios and scripts/docs/qa.md). The window is shown off-screen so it
 # renders without taking focus. The source save is copied, never opened in place.
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot/QaCommon.ps1"
 $game = Get-ElinRoot $GameRoot
 $source = Resolve-SaveSlot $SourceSlot
-$qa = New-QaPlayer $game $source $Dll 'ui'
+$qa = New-QaPlayer $game $source $Dll 'ui' $ExtraMod
 Copy-Item -LiteralPath (Resolve-Path -LiteralPath $Script).Path -Destination "$($qa.Root)/script.txt"
 Add-QaFixture $game $qa.Player "$PSScriptRoot/UiFixture.cs" 'ElinLab.UiShots'
 $env:ELIN_LAB_UISHOTS = $qa.Root

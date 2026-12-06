@@ -316,7 +316,8 @@ namespace ElinDevTools {
 
         // ── tool tree ──
         // Kids: the page has child pages and draws an expand arrow in the gutter left of its icon.
-        struct TreeRow { public int Depth; public string Group; public Section Page; public Command Cmd; public bool Star, Kids; }
+        // Star: the row belongs to the favorites group. Hint: the empty favorites group explains how to add one.
+        struct TreeRow { public int Depth; public string Group; public Section Page; public Command Cmd; public bool Star, Kids, Hint; }
         readonly List<TreeRow> treeRows=new List<TreeRow>();
         // Pages with children are open by default; the closed ones share ClosedGroups with the groups.
         static string TreeNodeKey(string pageId)=>"page:"+pageId;
@@ -334,14 +335,18 @@ namespace ElinDevTools {
             if(Event.current.type==EventType.Layout||treeRows.Count==0) {
                 treeRows.Clear();
                 string f=treeFilter.Trim();
-                if(f.Length==0&&prefs.Stars.Count>0) {
+                // The favorites group is always on top so players can find it before adding anything.
+                if(f.Length==0) {
                     treeRows.Add(new TreeRow{Group="★",Star=true});
-                    if(!prefs.ClosedGroups.Contains("★"))
+                    if(!prefs.ClosedGroups.Contains("★")) {
+                        int first=treeRows.Count;
                         foreach(string id in prefs.Stars) {
                             var page=pages.FirstOrDefault(p=>p.Id==id);
                             if(page!=null)treeRows.Add(new TreeRow{Depth=1,Page=page,Star=true});
                             else if(commands.TryGetValue(id,out var cmd))treeRows.Add(new TreeRow{Depth=1,Cmd=cmd,Page=pages.First(p=>p.Id==cmd.Page),Star=true});
                         }
+                        if(treeRows.Count==first)treeRows.Add(new TreeRow{Depth=1,Hint=true});
+                    }
                 }
                 foreach(var group in pages.Where(p=>p.Parent==null).GroupBy(p=>p.Group)) {
                     var hits=group.Where(p=>PageHit(p,f)||ChildPages(p).Any(c=>PageHit(c,f))).ToList();
@@ -363,6 +368,12 @@ namespace ElinDevTools {
                 if(i>=treeRows.Count)return;
                 var row=treeRows[i];
                 float x=r.x+S(4)+row.Depth*S(14);
+                if(row.Hint) {
+                    const string hint="별표를 누르거나 우클릭 메뉴에서 즐겨찾기에 추가하세요.";
+                    Text(new Rect(x+S(2),r.y,r.xMax-x-S(6),r.height),Fit(hint,sSmall,r.xMax-x-S(6)),sSmall);
+                    Tip(r,hint);
+                    return;
+                }
                 if(row.Group!=null) {
                     bool open=treeFilter.Trim().Length>0||!prefs.ClosedGroups.Contains(row.Group);
                     if(Over(r))Fill(r,kHover);
@@ -373,13 +384,22 @@ namespace ElinDevTools {
                     if(Pressed(r)){if(!prefs.ClosedGroups.Remove(row.Group))prefs.ClosedGroups.Add(row.Group);MarkPrefs();treeRows.Clear();}
                     return;
                 }
+                // Pages and commands show a star at the right edge: always when starred, otherwise on hover.
+                string starId=row.Cmd!=null?row.Cmd.Id:row.Page.Id;
+                bool starred=prefs.Stars.Contains(starId);
+                var star=new Rect(r.xMax-S(20),r.y,S(18),r.height);
+                bool showStar=starred||Over(r);
+                float tail=showStar?S(20):0;
+                if(showStar&&Pressed(star)){ToggleStar(starId);return;}
+                if(Pressed(r,1)){OpenTreeMenu(row,starId,GUIUtility.GUIToScreenPoint(Event.current.mousePosition));return;}
                 bool wideOn=row.Page.Wide&&IsPanelVisible(row.Page.Id);
                 bool selected=row.Cmd==null&&((sel.Kind==SelKind.Page&&sel.Page==row.Page.Id)||wideOn);
                 if(selected)Fill(r,kSel);else if(Over(r))Fill(r,kHover);
                 if(row.Cmd!=null) {
                     Glyph(new Rect(x+S(2),r.y,S(16),r.height),IcPlay,row.Cmd.Writes?(Color)new Color32(214,170,96,255):(Color)kDim);
-                    Text(new Rect(x+S(hasIcons?20:2),r.y,r.xMax-x-S(22),r.height),Fit(row.Cmd.Label,sLabel,r.xMax-x-S(22)),sLabel);
+                    Text(new Rect(x+S(hasIcons?20:2),r.y,r.xMax-x-S(22)-tail,r.height),Fit(row.Cmd.Label,sLabel,r.xMax-x-S(22)-tail),sLabel);
                     Tip(r,row.Cmd.Label+"  ·  "+row.Page.Title+"\n"+row.Cmd.Detail);
+                    if(showStar)DrawTreeStar(star,starred,false);
                     if(Pressed(r)){Go(row.Page.Id);FocusCommand(row.Page,row.Cmd.Id);}
                     return;
                 }
@@ -395,12 +415,49 @@ namespace ElinDevTools {
                     }
                 }
                 Glyph(new Rect(x+S(2),r.y,S(16),r.height),row.Page.Icon,selected?Color.white:(Color)kText);
-                Text(new Rect(x+S(hasIcons?21:2),r.y,r.xMax-x-S(24),r.height),Fit(row.Page.Title,sLabel,r.xMax-x-S(24)),sLabel,selected?Color.white:(Color)kText);
+                Text(new Rect(x+S(hasIcons?21:2),r.y,r.xMax-x-S(24)-tail,r.height),Fit(row.Page.Title,sLabel,r.xMax-x-S(24)-tail),sLabel,selected?Color.white:(Color)kText);
                 int count=row.Page.Commands.Count+(row.Kids?ChildPages(row.Page).Sum(c=>c.Commands.Count):0);
-                if(count>0&&!selected)Text(new Rect(r.x,r.y,r.width-S(6),r.height),count.ToString(),sRight,new Color32(110,110,110,255));
+                if(count>0&&!selected)Text(new Rect(r.x,r.y,r.width-S(6)-tail,r.height),count.ToString(),sRight,new Color32(110,110,110,255));
                 Tip(r,row.Page.Title+"\n"+row.Page.Description);
+                if(showStar)DrawTreeStar(star,starred,selected);
                 if(Pressed(r))Go(row.Page.Id);
             });
+        }
+        // Drawn after the row tooltip so the star's own tooltip wins while the pointer is on it.
+        void DrawTreeStar(Rect r,bool starred,bool selected) {
+            Color c=starred?(Color)kWarn:Over(r)?(selected?Color.white:(Color)kText):(Color)kDim;
+            if(hasIcons)Glyph(r,starred?IcStarOn:IcStar,c);
+            else Text(r,starred?"★":"☆",sLabel,c);
+            Tip(r,starred?"즐겨찾기 해제":"즐겨찾기에 추가");
+        }
+        void ToggleStar(string id) {
+            if(!prefs.Stars.Remove(id))prefs.Stars.Add(id);
+            MarkPrefs();treeRows.Clear();
+        }
+        // Favorites whose page or command still exists, in the order shown in the tree.
+        List<string> ShownStars()=>prefs.Stars.Where(id=>pages.Any(p=>p.Id==id)||commands.ContainsKey(id)).ToList();
+        // Swaps a favorite with its visible neighbour; entries of removed pages stay where they are.
+        void MoveStar(string id,int dir) {
+            var shown=ShownStars();
+            int k=shown.IndexOf(id)+dir;
+            if(k<0||k>=shown.Count||!shown.Contains(id))return;
+            int a=prefs.Stars.IndexOf(id),b=prefs.Stars.IndexOf(shown[k]);
+            prefs.Stars[a]=shown[k];prefs.Stars[b]=id;
+            MarkPrefs();treeRows.Clear();
+        }
+        void OpenTreeMenu(TreeRow row,string id,Vector2 at) {
+            bool on=prefs.Stars.Contains(id);
+            var toggle=new MenuItem(on?IcStarOn:IcStar,on?"즐겨찾기 해제":"즐겨찾기에 추가",()=>ToggleStar(id));
+            if(on)toggle.Tint=(Color)kWarn;
+            var items=new List<MenuItem>{toggle};
+            if(on&&row.Star) {
+                var shown=ShownStars();
+                int k=shown.IndexOf(id);
+                items.Add(MenuItem.Line);
+                items.Add(new MenuItem(IcUp,"위로 이동",()=>MoveStar(id,-1),k<=0));
+                items.Add(new MenuItem(IcDown,"아래로 이동",()=>MoveStar(id,1),k<0||k>=shown.Count-1));
+            }
+            OpenMenu(at,items);
         }
 
         // ── page inspector and command forms ──
@@ -418,10 +475,7 @@ namespace ElinDevTools {
         }
         bool StarButton(Rect r,string id,string what) {
             bool on=prefs.Stars.Contains(id);
-            if(IconButton(r,on?IcStarOn:IcStar,on?"★":"☆",on?"즐겨찾기 해제":what+" 즐겨찾기",false,on?(Color)kWarn:(Color)kDim)) {
-                if(on)prefs.Stars.Remove(id);else prefs.Stars.Add(id);
-                MarkPrefs();treeRows.Clear();
-            }
+            if(IconButton(r,on?IcStarOn:IcStar,on?"★":"☆",on?"즐겨찾기 해제":what+" 즐겨찾기",false,on?(Color)kWarn:(Color)kDim))ToggleStar(id);
             return on;
         }
         void DrawPageInspector(Section p) {

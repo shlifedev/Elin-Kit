@@ -40,7 +40,7 @@ namespace ElinDevTools {
         internal string[] Values;
     }
 
-    [BepInPlugin("local.elin.devtools","Elin Kit","2.1.0")]
+    [BepInPlugin("local.elin.devtools","Elin Kit",BuildInfo.ModVersion)]
     [DefaultExecutionOrder(-9000)]
     public sealed partial class Lab : BaseUnityPlugin {
         internal static Lab Instance;

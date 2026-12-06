@@ -17,7 +17,7 @@ Results live in `%LOCALAPPDATA%\ElinDevTools\qa-*` or `ui-*`. By default the har
 
 ## UI scenario syntax
 
-Files under `scripts/qa/scenarios/` contain one step per line. A pipe separates fields and `#` introduces a comment. Files can mix harness steps from `scripts/qa/UiFixture.cs` and mod verbs from `src/Automation.cs`.
+Files under `scripts/qa/scenarios/` contain one step per line. A pipe separates fields and `#` introduces a comment. Files can mix harness steps from `scripts/qa/UiFixture.cs` and mod verbs from `mods/HamElinKit/src/Automation.cs`.
 
 | Harness step | Effect |
 |---|---|
@@ -39,6 +39,17 @@ Files under `scripts/qa/scenarios/` contain one step per line. A pipe separates 
 | `end-drama\|maxFrames` | Dismiss the tutorial dialog if it appears before the frame limit. |
 | `assert-living\|id\|count`, `assert-origin`, `assert-flat`, `assert-wall\|dx\|dz\|direction` | Check living counts, return coordinates (wait up to 600 frames), the flat map or wall alignment. |
 
+| Fixture step | Effect |
+|---|---|
+| `zone\|zoneId`, `zones` | Move the player into a local map of the save copy and wait for it. Without an id, the first owned base. `zones` logs the zone ids of the save. |
+| `place\|thingId\|dx\|dz` | Install a thing on a tile relative to the player. |
+| `enclose\|dx\|dz` | Put solid blocks on the eight tiles around a tile, so nothing can walk to it. |
+| `give\|thingId\|count` | Add items to the player's bag. |
+| `set-pc\|stamina·hp\|value` | Set the player's stamina or HP. |
+| `language\|code` | Switch the game language, such as `EN`, `JP` or `CN`. |
+| `close-layer` | Close the top game window or dialog. |
+| `call\|Namespace.Type\|Method\|argument…` | Call `public static string Method(string)` of another loaded mod and log its answer. See [Test another mod](#test-another-mod). |
+
 | Mod verb | Effect |
 |---|---|
 | `open`, `close`, `home` | Open or close the editor, or show the home page. |
@@ -53,6 +64,7 @@ Files under `scripts/qa/scenarios/` contain one step per line. A pipe separates 
 | `capture\|0·1` | Simulate the pointer over a dock to capture input during a test. |
 | `do\|commandId\|args…` | Run a registered command. |
 | `fold\|key\|0·1`, `filter\|text` | Set section fold state or filter the tool tree. |
+| `star\|id`, `stars`, `treemenu\|id` | Toggle a page or command favorite, list favorites in tree order, or open the tool tree row menu of an entry. |
 | `state` | Report tool, selection, brush, popup, dock width and last status message. |
 
 The verbs call the same handlers as the UI. For example, `act` calls `SceneAct` and `use` calls `QuickUse`.
@@ -66,11 +78,49 @@ The verbs call the same handlers as the UI. For example, `act` calls `SceneAct` 
 | `input.txt` | Drag three dock boundaries and open the asset context menu |
 | `languages.txt` | Open from the system menu, switch four game languages, load additional translations, bind/clear/cancel a shortcut and open with the new key |
 | `terrain-height.txt` | Terrain height tool, bottom-dock tab and palette chip, raising and flattening near the player, English labels |
+| `favorites.txt` | The empty favorites group, favorites added and removed from the tool tree, the row menu with move up and down, and English labels |
 | `cheat-tree.txt` | Nested cheat pages in the tool tree, a category page with folded command forms, collecting a planted hidden medal, the medal zone list, the terrain height tab and English labels |
 | `docking.txt` | Column bounds, divider dragging, width persistence, split orientation, docking into an empty second column, 100% and 125% scale and bottom map tools |
 | `cheats.txt` | Cheats dock, every tile on the flat map, wall placement/fast drag/erase alignment, hostile versus friendly characters, individual and grouped rule switches and reset, combat logging, karma, fame, feat points, survival stats, ether disease, companion healing/recruitment/death/revival, waiting turns, dummy damage, English and Japanese captures, automatic switch reset after reload, save/reload and return to the entry tile |
 
 `mouse` coordinates depend on window size. The `gesture` steps calculate coordinates from the current dock or map-tool position before sending mouse messages.
+
+## Test another mod
+
+The harness always drives Elin Kit. `UiShots.ps1 -ExtraMod <Name>` also copies another mod from `mods/` into the isolated player: its built DLL from `scripts/out/` and its `package/package.xml`. Build both mods first. Pass several names to load several mods.
+
+```powershell
+pwsh scripts/Build.ps1
+pwsh scripts/Build.ps1 -Mod HamSmartAbilities
+pwsh scripts/qa/UiShots.ps1 -Script scripts/qa/scenarios/smart-crafting.txt -ExtraMod HamSmartAbilities -Keep
+```
+
+A scenario reaches the other mod through `call`. The mod exposes one public test entry, `public static string Run(string step)`, which runs the same handlers as the player's clicks. The text after `=>` in `ui.log` is its answer, and an answer that starts with `ERROR` fails the run.
+
+Ham Smart Crafting steps, each written as `call|HamSmartAbilities.Automation|Run|<step>`:
+
+| Step | Effect |
+|---|---|
+| `hooks`, `ability` | Report failed Harmony hooks, or the ability's name and description in the current language. |
+| `icon` | Save the Quick Craft icon and the ability's red icon side by side as `HamSmartAbilities/ability-icon.png` in the run folder. Fails when the ability still uses the Quick Craft icon. |
+| `use-ability`, `open` | Open the window through the ability, as the player does, or directly. `use-ability` fails on the world map, where abilities do not work. |
+| `tree` | Log the player position, the categories and every station with its state, distance, recipe count and position. |
+| `node\|all`, `node\|cat:<categoryId>`, `node\|st:<stationId>`, `node\|pr:<stationId>` | Click a sidebar row. `pr:` opens the processing window of that station. |
+| `select\|recipeId`, `count\|n`, `safe`, `craft` | Select a recipe, set the quantity, press the safe quantity button or press Craft. |
+| `order`, `search\|text` | Toggle "Craftable first" or type in the search box. |
+| `favorites\|key,key…`, `star\|key`, `expect-favorites\|key,key…` | Set the favorites (empty clears them; the isolated player starts with the live game's list), toggle the star of a sidebar row such as `pr:sawmill`, or fail unless the favorites are exactly this list in this order. |
+| `jumps`, `jump\|ingredientIndex`, `back` | List the jump target of each ingredient, follow one, or go back. |
+| `process\|thingId` | Put the first matching stack of the bag into the open processing window. |
+| `state`, `craftables`, `have\|thingId` | Log the window state, the recipes that can be crafted now, or an item count with stamina and the running action. |
+| `expect\|text`, `expect-have\|thingId\|minimum`, `expect-stamina\|minimum` | Fail unless the window state contains the text, the bag holds at least that many, or stamina is at least that value. |
+| `vanilla`, `vanilla-station\|thingId` | Open the game's Quick Craft window, or its window for an installed station, to check the stamina warning there. |
+| `dump\|name\|depth` | Write the UI hierarchy of the open windows to `<name>.txt` in the mod's data folder, for layout work after a game update. |
+
+| Scenario | Coverage |
+|---|---|
+| `smart-crafting.txt` | Opening through the ability, the sidebar, favorites added and removed, one station, the order toggle, the stamina warning and safe quantity, a craft at a station three tiles away, the confirmation for a lethal batch, a walled-in station, the ingredient jump and back, search, the processing window with its stop at zero stamina, and English labels |
+
+The scenario needs a save with an owned base, because abilities do not work on the world map. Crafting and processing advance in this scenario without `capture|1`.
 
 ## Limits and screenshot review
 

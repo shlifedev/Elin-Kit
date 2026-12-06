@@ -4,7 +4,7 @@ The mod is a single BepInEx plugin, the partial class `ElinDevTools.Lab`. Files 
 
 ## Registration
 
-`src/Lab.cs` defines three registration functions. `Awake` calls the `Register*` methods to populate them.
+`mods/HamElinKit/src/Lab.cs` defines three registration functions. `Awake` calls the `Register*` methods to populate them.
 
 ```csharp
 Page(group, id, title, description, render = null);
@@ -12,7 +12,7 @@ Cmd(page, id, label, detail, writes, run, params Arg[] args);
 Catalog(id, () => IEnumerable<Choice>);
 ```
 
-A page appears in the tool tree. `SubPage(parent, id, title, description, icon, render)` nests a page one level under another top-level page in the same group; the tree draws an expand arrow in the gutter and stores closed nodes in `ClosedGroups` as `page:<id>`. Set `Section.FoldForms` on a page that draws its own controls so its command forms start folded under one **Command forms** section. The cheats use both: `editor.cheats` renders every category, and each `editor.cheats.*` child page renders one category and owns the commands of that category. A command implements a single action. Its `run` delegate accepts a string array and returns a result string. Invalid inputs raise exceptions with Korean source messages. Set `writes` for operations that modify save data so they pass through the original-save guard.
+A page appears in the tool tree. `SubPage(parent, id, title, description, icon, render)` nests a page one level under another top-level page in the same group; the tree draws an expand arrow in the gutter and stores closed nodes in `ClosedGroups` as `page:<id>`. The favorites group `★` is always first. Page and command rows show a star at the right edge when starred or hovered, and a right click opens `OpenTreeMenu` to toggle a favorite or reorder `prefs.Stars`. Set `Section.FoldForms` on a page that draws its own controls so its command forms start folded under one **Command forms** section. The cheats use both: `editor.cheats` renders every category, and each `editor.cheats.*` child page renders one category and owns the commands of that category. A command implements a single action. Its `run` delegate accepts a string array and returns a result string. Invalid inputs raise exceptions with Korean source messages. Set `writes` for operations that modify save data so they pass through the original-save guard.
 
 An `Arg` supplies a label, default, hint and source. A catalog ID as the source produces a picker. Otherwise `Resolve` in `UiFields.cs` infers the widget from the default and hint. Specify `.Int(min, max)`, `.Float(min, max)` or `.Bool()` if inference chooses incorrectly. A catalog returns `Choice(id, label, detail)` entries. Add a case to `BuildThumb` in `UiIcons.cs` to associate images with a new catalog.
 
@@ -20,7 +20,7 @@ An `Arg` supplies a label, default, hint and source. A catalog ID as the source 
 
 ## Source files
 
-| File in `src/` | Responsibility |
+| File in `mods/HamElinKit/src/` | Responsibility |
 |---|---|
 | `Lab.cs` | Plugin entry point, registration API, logging, game build check and `Update` |
 | `Editor.cs` | `OnGUI`, toolbar, map overlay, status bar, tool tree, Inspector and command forms |
@@ -94,4 +94,4 @@ Shortcut preferences live in `<game>\BepInEx\config\local.elin.devtools.cfg`.
 
 ## Adding a feature
 
-Register a `Cmd` in the relevant `Content*.cs` or `World*.cs` file and add a `Catalog` when users need choices. Registration creates a page form and makes the command available to search, favorites and scenarios. Give frequent actions a direct entry point through `ButtonRow` and `Do` in the Inspector, `OpenSceneMenu`, a `Quick.cs` panel, or the browser's `assetKinds` and `LoadKind`. Record new named game references in `scripts/touchpoints.json`. Extend `Automation.cs` if QA needs another verb.
+Register a `Cmd` in the relevant `Content*.cs` or `World*.cs` file and add a `Catalog` when users need choices. Registration creates a page form and makes the command available to search, favorites and scenarios. Give frequent actions a direct entry point through `ButtonRow` and `Do` in the Inspector, `OpenSceneMenu`, a `Quick.cs` panel, or the browser's `assetKinds` and `LoadKind`. Record new named game references in `mods/HamElinKit/touchpoints.json`. Extend `Automation.cs` if QA needs another verb.

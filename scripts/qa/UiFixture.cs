@@ -178,6 +178,63 @@ public sealed class UiFixture : BaseUnityPlugin {
                     break;
                 }
                 case "close-layer": EClass.ui.GetTopLayer().Close();break;
+                // call|Namespace.Type|Method|argument: a public static string Method(string) of another mod under test.
+                case "call": {
+                    var type=AccessTools.TypeByName(p[1]);
+                    var method=type==null?null:AccessTools.Method(type,p[2],new[]{typeof(string)});
+                    if(method==null)throw new Exception("Missing "+p[1]+"."+p[2]+"(string)");
+                    string answer;
+                    try { answer=(string)method.Invoke(null,new object[]{string.Join("|",p.Skip(3))}); }
+                    catch(TargetInvocationException e) { answer="ERROR "+e.InnerException; }
+                    Report(step+"  =>  "+answer);
+                    waitUntil=Time.frameCount+3;break;
+                }
+                // place|thingId|dx|dz installs a thing next to the player; give|thingId|count adds items to the backpack.
+                case "place": {
+                    var thing=ThingGen.Create(p[1]);
+                    var at=new Point(EClass.pc.pos.x+int.Parse(p[2]),EClass.pc.pos.z+int.Parse(p[3]));
+                    EClass._zone.AddCard(thing,at).Install();
+                    Report("PLACED "+thing.Name+" at "+at);break;
+                }
+                case "give": {
+                    var thing=ThingGen.Create(p[1]).SetNum(int.Parse(p[2]));
+                    EClass.pc.AddThing(thing);
+                    Report("GAVE "+thing.Name);break;
+                }
+                // zone|zoneId moves the player into a local map of the save copy; without an id, into the first owned base.
+                case "zone": {
+                    Zone target=null;
+                    foreach(var spatial in EClass.game.spatials.map.Values) {
+                        var z=spatial as Zone;
+                        if(z==null||z.IsRegion||z.IsClosed||z.IsInstance||z.id=="somewhere")continue;
+                        if(p.Length>1&&p[1].Length>0?z.id==p[1]:z.IsPCFaction){target=z;break;}
+                    }
+                    if(target==null)throw new Exception("No zone "+(p.Length>1?p[1]:"owned by the player"));
+                    EClass.pc.MoveZone(target);
+                    Report("ZONE "+target.Name+" ("+target.id+")");
+                    waitUntil=Time.frameCount+90;break;
+                }
+                // enclose|dx|dz puts solid blocks on the eight cells around a cell, so nothing can walk to it.
+                case "enclose": {
+                    var block=EClass.sources.blocks.rows.First(r=>r.id>0&&r.tileType.IsFullBlock);
+                    int mat=EClass.sources.materials.alias["granite"].id;
+                    int cx=EClass.pc.pos.x+int.Parse(p[1]),cz=EClass.pc.pos.z+int.Parse(p[2]);
+                    for(int x=cx-1;x<=cx+1;x++)for(int z=cz-1;z<=cz+1;z++)
+                        if(x!=cx||z!=cz)EClass._map.SetBlock(x,z,mat,block.id);
+                    Report("ENCLOSED ("+cx+", "+cz+") with "+block.GetName());break;
+                }
+                case "zones": {
+                    Report("ZONES "+string.Join(", ",EClass.game.spatials.map.Values.OfType<Zone>().Where(z=>!z.IsRegion).Select(z=>z.id+(z.IsPCFaction?"*":"")).Distinct()));
+                    break;
+                }
+                case "set-pc": {
+                    switch(p[1]) {
+                        case "stamina": EClass.pc.stamina.value=int.Parse(p[2]);break;
+                        case "hp": EClass.pc.hp=int.Parse(p[2]);break;
+                        default: throw new Exception("Unknown PC value "+p[1]);
+                    }
+                    break;
+                }
                 case "shot": busy=true;StartCoroutine(Capture(p[1]));break;
                 case "mouse": Mouse(p[1],int.Parse(p[2]),int.Parse(p[3]),p.Length>4?int.Parse(p[4]):0,p.Length>5?int.Parse(p[5]):0);break;
                 case "key": {

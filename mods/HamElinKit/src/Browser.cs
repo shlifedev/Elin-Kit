@@ -314,7 +314,7 @@ namespace ElinDevTools {
             }
             items.Add(MenuItem.Line);
             bool fav=prefs.FavAssets.Contains(a.Key);
-            items.Add(new MenuItem(fav?IcStarOn:IcStar,fav?"즐겨찾기 해제":"즐겨찾기",()=>ToggleFavorite(a)));
+            items.Add(new MenuItem(fav?IcStarOn:IcStar,fav?"즐겨찾기 해제":"즐겨찾기에 추가",()=>ToggleFavorite(a)));
             items.Add(new MenuItem(IcCopy,"ID 복사",()=>{GUIUtility.systemCopyBuffer=a.Id;Note("복사  "+a.Id);},false,Short(a.Id,18)));
             OpenMenu(at,items);
         }

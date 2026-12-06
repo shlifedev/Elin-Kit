@@ -14,14 +14,14 @@ Elin Kit calls game methods, patches members by name and relies on game data IDs
 | Baseline verification | 2026-12-04, steps 4 and 5 passed |
 | Tools | PowerShell 7.7, .NET SDK 11.0.100, ilspycmd 9.1.0 |
 
-Read the game version from its `version.json`. A new build of `Elin.dll` has a different module version ID (MVID), even when its displayed version is unchanged. `CheckGameBuild` in `src/Lab.cs` compares the running MVID with the build-time value and warns on the home screen and in the console. Outside the game, the first line from `pwsh scripts/ApiCheck.ps1` reports the installed version and MVID. A mismatch calls for verification.
+Read the game version from its `version.json`. A new build of `Elin.dll` has a different module version ID (MVID), even when its displayed version is unchanged. `CheckGameBuild` in `mods/HamElinKit/src/Lab.cs` compares the running MVID with the build-time value and warns on the home screen and in the console. Outside the game, the first line from `pwsh scripts/ApiCheck.ps1` reports the installed version and MVID. A mismatch calls for verification.
 
 ## Compatibility risks
 
 | Category | Reference-build scope | Typical symptom | Check |
 |---|---|---|---|
 | A. Compiled references | 2,398 game and engine members | Compilation failure, or `MissingMethodException` when an old binary exercises the path | API check and build |
-| B. Named targets | 53 entries in `scripts/touchpoints.json` | Hook fails at runtime | API check and in-game diagnostics |
+| B. Named targets | 53 entries in `mods/HamElinKit/touchpoints.json` | Hook fails at runtime | API check and in-game diagnostics |
 | C. Data assumptions | IDs, elements and tags | Wrong choices or rejected commands | Diagnostics and `scripts/qa/Verify.ps1` |
 | D. Resources and shaders | Five paths, 14 properties/keywords and one static index | Missing images or sounds, inert previews | Diagnostics and screenshots |
 | E. Save format | Save/load pipeline | Incomplete clone or failed restore | Isolated integration suite |
@@ -33,8 +33,8 @@ Calls such as `ThingGen.Create`, `Chara.SetLv` and `EClass._map.SetFloor` fail t
 
 ### B. Named targets
 
-- The seven baseline input hooks in `src/Input.cs` target `ActionMode.UpdateInput`, `UI.UpdateInput`, `BaseTileSelector.OnUpdate`, `CoreDebug.UpdateAlways`, `WidgetCodex.Update`, `StandaloneInputModule.Process` and `EInput.Update`. A failed hook is logged and reported by diagnostics. Losing `EInput.Update` allows a dock click to reach the game.
-- The 21 baseline save-isolation hooks in `src/SandboxGuard.cs` include `Game.Load/Kill/Save`, `GameIO.LoadGame/DeleteGame/MakeBackup`, Steam achievements and `Net.Send*`. If any hook fails, remove the whole isolation group and set `InstallError`. Cloning is then unavailable. A write to the original still requires explicit session permission.
+- The seven baseline input hooks in `mods/HamElinKit/src/Input.cs` target `ActionMode.UpdateInput`, `UI.UpdateInput`, `BaseTileSelector.OnUpdate`, `CoreDebug.UpdateAlways`, `WidgetCodex.Update`, `StandaloneInputModule.Process` and `EInput.Update`. A failed hook is logged and reported by diagnostics. Losing `EInput.Update` allows a dock click to reach the game.
+- The 21 baseline save-isolation hooks in `mods/HamElinKit/src/SandboxGuard.cs` include `Game.Load/Kill/Save`, `GameIO.LoadGame/DeleteGame/MakeBackup`, Steam achievements and `Net.Send*`. If any hook fails, remove the whole isolation group and set `InstallError`. Cloning is then unavailable. A write to the original still requires explicit session permission.
 - Harmony binds patch arguments by name. The `params` entries check names such as `Game.Load(id, cloud)`, `GameIO.LoadGame(id, root, cloud)` and `GameIO.MakeBackup(index)`.
 - Targets looked up by name alone use `unique: true`. If an overload appears, select the signature explicitly with `AccessTools.Method(type, name, new[]{typeof(...)})`.
 - The game data tab reflects over `SourceManager` fields and looks for a `rows` field on each table.
@@ -58,9 +58,9 @@ Calls such as `ThingGen.Create`, `Chara.SetLv` and `EClass._map.SetFloor` fail t
 ### D. Resources and shader properties
 
 - Check `Media/Graphics/Icon/Element/icon_elements` for condition and element icons, `Scene/Profile` and `Scene/Profile/Light` for previews, and `Media/Effect/General/` and `Media/Sound/` for media.
-- `src/RenderLab.cs` uses global properties `_SunColor`, `_FogColor`, `_SeaColor`, `_SkyColor`, `_SkyBGColor`, `_FowColor`, `_NightRate`, `_LightPower` and `_FogStrength`.
+- `mods/HamElinKit/src/RenderLab.cs` uses global properties `_SunColor`, `_FogColor`, `_SeaColor`, `_SkyColor`, `_SkyBGColor`, `_FowColor`, `_NightRate`, `_LightPower` and `_FogStrength`.
 - Post-processing uses `_Brightness`, `_Saturation`, `_FogDensity` and keywords `VIGNETTE_ON`, `SHARPEN_ON`. Renames can be silently ignored. Diagnostics check the first two properties.
-- `src/RenderIndex.cs` lists 634 sounds and effect paths extracted from the 0.23.362.1 assets. Unity cannot enumerate all Resources paths at runtime. Loaded sounds from `SoundManager.dictData` and mod sounds are merged separately. A stale path prevents playback of that entry. Diagnostics sample 21 paths. To regenerate the index, extract `media/sound/…` and `media/effect/general/…` from the ResourceManager container in `resources.assets` using UnityPy or AssetRipper. The repository has no index generator.
+- `mods/HamElinKit/src/RenderIndex.cs` lists 634 sounds and effect paths extracted from the 0.23.362.1 assets. Unity cannot enumerate all Resources paths at runtime. Loaded sounds from `SoundManager.dictData` and mod sounds are merged separately. A stale path prevents playback of that entry. Diagnostics sample 21 paths. To regenerate the index, extract `media/sound/…` and `media/effect/general/…` from the ResourceManager container in `resources.assets` using UnityPy or AssetRipper. The repository has no index generator.
 
 ### E. Save format
 
@@ -92,7 +92,7 @@ Run `pwsh scripts/Decompile.ps1`. Keep the previous analysis directory and compa
 
 ### 3. Rebuild and repair call sites
 
-Run `pwsh scripts/Build.ps1`. Keep command IDs, argument order and result wording compatible with scenarios and tests. If Elin removed a capability, remove the corresponding command and record it in `package/USAGE.md` and `scripts/docs/VERIFICATION.md`. Update `scripts/touchpoints.json` when changing a Harmony target or a reflected name.
+Run `pwsh scripts/Build.ps1`. Keep command IDs, argument order and result wording compatible with scenarios and tests. If Elin removed a capability, remove the corresponding command and record it in `mods/HamElinKit/package/USAGE.md` and `scripts/docs/VERIFICATION.md`. Update `mods/HamElinKit/touchpoints.json` when changing a Harmony target or a reflected name.
 
 ### 4. Recheck named targets
 
@@ -114,7 +114,7 @@ Rule switches in `CheatRules.cs` look up 16 boolean fields on `CoreDebug` by nam
 
 ### 6. Record the supported versions
 
-Update this guide's baseline and history, the reference version in `package/USAGE.md`, and the test results and outstanding checks in `scripts/docs/VERIFICATION.md`. Check the package target version in `package/package.xml` and the plugin version in `src/Lab.cs`.
+Update this guide's baseline and history, the reference version in `mods/HamElinKit/package/USAGE.md`, and the test results and outstanding checks in `scripts/docs/VERIFICATION.md`. Check the package target version in `mods/HamElinKit/package/package.xml` and the plugin version in `mods/HamElinKit/src/Lab.cs`.
 
 ### 7. Install and check live input
 
@@ -140,7 +140,7 @@ Run `pwsh scripts/Pack.ps1` to generate `scripts/out/ElinDevTools-<package versi
 | Mod missing or shortcut inactive | Search `BepInEx/LogOutput.log` for Elin Kit and the effective shortcut. Missing `READY` suggests an `Awake` exception, often a compiled reference. |
 | Blank UI or drawing stops | Look for `[Error : Elin Kit]`. `Editor.cs` logs an `OnGUI` exception once. |
 | Character moves on a dock click | Input diagnostics, especially `EInput.Update` and `ActionMode.UpdateInput` |
-| Game windows miss clicks or the game takes every map click | `GameUiUnder` in `src/Input.cs` assumes UI layer 5. |
+| Game windows miss clicks or the game takes every map click | `GameUiUnder` in `mods/HamElinKit/src/Input.cs` assumes UI layer 5. |
 | Every write is blocked on the original | This can be expected. If cloning is disabled, check `SandboxGuard.InstallError`. |
 | A clone fails to load | Compare `Layers` with `Map.Save` and verify the top-level keys in `CheckSandboxSave`. |
 | Blank or fallback thumbnails | Inspect `RowThumb`, `RenderRow.GetSprite` and the icon sheet path in `UiIcons.cs`. |

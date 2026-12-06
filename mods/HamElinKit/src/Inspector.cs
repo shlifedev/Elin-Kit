@@ -53,7 +53,7 @@ namespace ElinDevTools {
             var kind=Kind(a.Kind);
             bool fav=prefs.FavAssets.Contains(a.Key);
             InspectorHeader(AssetThumb(a),a.Name,a.Id+"   ·   "+kind.Title,a.Sub+(a.Lv>0?"   ·   Lv."+a.Lv:"")+(a.Value>0?"   ·   "+a.Value.ToString("#,0")+" 오렌":""),r=>{
-                if(IconButton(r,fav?IcStarOn:IcStar,fav?"★":"☆",fav?"즐겨찾기 해제":"즐겨찾기",false,fav?(Color)kWarn:(Color)kDim))ToggleFavorite(a);
+                if(IconButton(r,fav?IcStarOn:IcStar,fav?"★":"☆",fav?"즐겨찾기 해제":"즐겨찾기에 추가",false,fav?(Color)kWarn:(Color)kDim))ToggleFavorite(a);
             },gameName:true);
             bool world=WorldReady;
             if(!world)Help("게임을 불러오면 만들 수 있습니다. 지금은 데이터만 살펴볼 수 있습니다.",IcInfo);

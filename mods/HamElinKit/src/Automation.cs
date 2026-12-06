@@ -96,6 +96,18 @@ namespace ElinDevTools {
                 case "capture": forceCapture=A(1)=="1";return "capture "+forceCapture;
                 case "unlock": ArmSandbox(SandboxOperation.Unlock);sandboxQueued=SandboxOperation.Unlock;return "unlock queued";
                 case "filter": treeFilter=A(1);treeRows.Clear();return "filter";
+                // star|<page or command id> toggles a favorite; stars lists them in order.
+                case "star": ToggleStar(A(1));return "stars "+string.Join(",",prefs.Stars);
+                case "stars": return "stars "+string.Join(",",ShownStars());
+                // treemenu|<id> opens the tool tree menu of that favorite, as a right click on its row would.
+                case "treemenu": {
+                    var page=pages.FirstOrDefault(p=>p.Id==A(1));
+                    if(page==null&&commands.TryGetValue(A(1),out var cmd))page=pages.First(p=>p.Id==cmd.Page);
+                    if(page==null)throw new InvalidOperationException("no page or command "+A(1));
+                    var tree=PanelRect(PanelById("tools"));
+                    OpenTreeMenu(new TreeRow{Depth=1,Page=page,Cmd=page.Id==A(1)?null:commands[A(1)],Star=prefs.Stars.Contains(A(1))},A(1),new Vector2(tree.x+S(40),tree.y+S(60)));
+                    return "treemenu "+(popup?.Menu?.Count??0);
+                }
                 case "fold": if(A(2)=="1"){prefs.Folded.Remove(A(1));prefs.Unfolded.Add(A(1));}else{prefs.Folded.Add(A(1));prefs.Unfolded.Remove(A(1));}return "fold";
                 case "do": return Do(A(1),p.Skip(2).ToArray())?status:"FAILED "+status;
                 case "state": return "visible="+visible+" tool="+tool+" sel="+sel.Kind+(sel.Kind==SelKind.Card?":"+sel.Card.Name:sel.Kind==SelKind.Asset?":"+sel.Asset.Id:sel.Kind==SelKind.Tile?":"+sel.Tile:sel.Kind==SelKind.Page?":"+sel.Page:"")+" kind="+browserKind+" brush="+(brush?.Id??"-")+" popup="+(popup!=null?(popup.Languages?"languages":popup.Menu!=null?"menu"+popup.Menu.Count:"picker"+popup.Hits.Count):dialog!=null?"dialog":"-")+" capFull="+capFull+" capMouse="+capMouse+" hover="+(hoverPoint!=null?hoverPoint.ToString():"-")+" leftW="+prefs.RightW+" filter="+treeFilter+"/"+browserQuery+" hits="+browserHits.Count+" kb="+guiKeyboard+" hot="+guiHot+" icons="+hasIcons+" ui="+ui+" err="+lastGuiError+" status="+status;

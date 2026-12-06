@@ -1,0 +1,27 @@
+# Elin Kit instructions
+
+These rules apply to `mods/HamElinKit/` and add to the repository instructions in the root `AGENTS.md`. Elin Kit is a multilingual in-game editor: players edit items, characters and terrain, and experiment on copies of their saves. `scripts/docs/architecture.md` and `scripts/docs/ui-guidelines.md` describe its structure and widgets.
+
+## Save safety
+
+- Register every command that changes save data with `Cmd(..., writes: true, ...)` so it passes through `RequestWrite`. Inspector and map edits must use the registered command through `Do("command.id", args…)`. Keep the write gate on every path.
+- After editing `src/Sandbox*.cs`, run `scripts/qa/Verify.ps1` and require a pass.
+
+## Game integration
+
+Route input hooks through `PatchInput` and save hooks through `SandboxGuard.Hook` so failures are recorded and the mod still starts.
+
+## Interface
+
+- Choose IDs and values with image grids, illustrated dropdowns, sliders, draggable labels, segmented buttons or map clicks. Reserve text entry for searches and names. The user explicitly rejected the form-based input of version 1.0.
+- Keep the compact Unity dark theme, with a base row height of 20 and font size of 12. Scale dimensions through `S()`.
+- Build new screens with the widgets documented in `scripts/docs/ui-guidelines.md`. Avoid numeric `GUILayout.TextField` forms.
+
+## Commands and compatibility
+
+Preserve command IDs and argument order. Saved scenarios, the Inspector and `scripts/qa/Steps` depend on them. Introduce a new command ID if you need additional arguments. Return one or a few human-readable lines in the Korean source language. Reject invalid input with a descriptive Korean exception message.
+
+## Checks
+
+- After command or save changes, require `PASS` from `pwsh scripts/qa/Verify.ps1`.
+- After UI changes, capture the affected screen with `scripts/qa/UiShots.ps1` and open the image. IMGUI layout needs visual inspection.

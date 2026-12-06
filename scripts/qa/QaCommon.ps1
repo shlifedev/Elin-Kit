@@ -18,7 +18,7 @@ function Resolve-SaveSlot([string]$SourceSlot) {
 }
 
 # Builds the disposable player folder and returns its paths.
-function New-QaPlayer([string]$Game, [string]$Source, [string]$Dll, [string]$Prefix) {
+function New-QaPlayer([string]$Game, [string]$Source, [string]$Dll, [string]$Prefix, [string[]]$ExtraMods = @()) {
     $repo = Get-RepoRoot
     if (!$Dll) {
         $Dll = Join-Path $repo 'scripts/out/ElinDevTools.dll'
@@ -40,12 +40,23 @@ function New-QaPlayer([string]$Game, [string]$Source, [string]$Dll, [string]$Pre
         New-Item -ItemType Junction -Path "$player/$n" -Target "$Game/$n" | Out-Null
     }
     # Packages are linked one by one so the build under test can replace the installed one.
-    Get-ChildItem -LiteralPath "$Game/Package" -Directory | Where-Object Name -ne 'ElinDevTools' | ForEach-Object {
+    # Other mods of this repository under test: their freshly built DLL and package.xml are copied in.
+    $extras = @($ExtraMods | Where-Object { $_ } | ForEach-Object { Get-ModConfig $_ })
+    $replaced = @('ElinDevTools') + @($extras | ForEach-Object PackageFolder)
+    Get-ChildItem -LiteralPath "$Game/Package" -Directory | Where-Object Name -notin $replaced | ForEach-Object {
         New-Item -ItemType Junction -Path "$player/Package/$($_.Name)" -Target $_.FullName | Out-Null
+    }
+    foreach ($extra in $extras) {
+        $built = Join-Path $repo "scripts/out/$($extra.Assembly).dll"
+        if (!(Test-Path -LiteralPath $built)) { throw "Build $($extra.Mod) first: $built was not found." }
+        $target = "$player/Package/$($extra.PackageFolder)"
+        New-Item -ItemType Directory -Force $target | Out-Null
+        Copy-Item -LiteralPath $built -Destination $target
+        Copy-Item -LiteralPath (Join-Path $extra.Root 'package/package.xml') -Destination $target
     }
     Get-ChildItem -LiteralPath "$Game/Package" -File | ForEach-Object { Copy-Item -LiteralPath $_.FullName -Destination "$player/Package" }
     Copy-Item -LiteralPath $Dll -Destination "$player/Package/ElinDevTools/ElinDevTools.dll"
-    Copy-Item -LiteralPath (Join-Path $repo 'package/package.xml') -Destination "$player/Package/ElinDevTools"
+    Copy-Item -LiteralPath (Join-Path (Get-ModRoot) 'package/package.xml') -Destination "$player/Package/ElinDevTools"
     $reserved = Join-Path $Game 'Package/ElinDevTools/reserved-keys.txt'
     if (Test-Path -LiteralPath $reserved) { Copy-Item -LiteralPath $reserved -Destination "$player/Package/ElinDevTools" }
     Copy-Item -LiteralPath "$Game/BepInEx/config", "$Game/BepInEx/plugins" -Destination "$player/BepInEx" -Recurse

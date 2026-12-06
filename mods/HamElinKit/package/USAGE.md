@@ -66,7 +66,9 @@ In a copy, use **Save sandbox** to save or restore a checkpoint or return to the
 
 ## Tools, scenarios and the console
 
-Search the **Tools** tree by action name. Run an action from its header using the arguments selected in its dropdowns, sliders and toggles. The star marks a favorite. The checklist button adds a scenario step.
+Search the **Tools** tree by action name. Run an action from its header using the arguments selected in its dropdowns, sliders and toggles. The checklist button adds a scenario step.
+
+**Favorites** sit at the top of the **Tools** tree. Hover a page or action and click the star at the right edge of its row, or right-click the row and choose **Add to favorites**. Click a filled star to remove it. Right-click a favorite to move it up or down. The star in a page header or action form does the same.
 
 In the bottom scenario tab, turn on recording to capture actions from the browser, Inspector and map tools. Each step can check for expected text in its result. Runs produce `run-*.json` reports. The **Console** shows action history and game warnings and exceptions. Select a row to expand the full message and stack trace.
 
