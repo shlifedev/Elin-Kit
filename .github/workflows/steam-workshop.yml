@@ -45,7 +45,8 @@ jobs:
           if ($env:MOD_SELECTION -notmatch '^[A-Za-z0-9, ]+$') { throw 'The mods input accepts changed, all, or mod names separated by commas.' }
           . ./scripts/Common.ps1
           $plan = @(Get-ReleasePlan $env:MOD_SELECTION.Trim())
-          ConvertTo-Json -InputObject $plan -AsArray -Depth 3 | Set-Content -LiteralPath (Join-Path $env:RUNNER_TEMP 'release-plan.json') -Encoding utf8NoBOM
+          # -InputObject keeps the array as one JSON array. Adding -AsArray would nest it in a second one.
+          ConvertTo-Json -InputObject $plan -Depth 3 | Set-Content -LiteralPath (Join-Path $env:RUNNER_TEMP 'release-plan.json') -Encoding utf8NoBOM
           "count=$($plan.Count)" >> $env:GITHUB_OUTPUT
           $summary = if ($plan.Count) {
               @('| Mod | Version | Reason |', '|---|---|---|') + @($plan | ForEach-Object { "| $($_.Name) | $($_.Version) | $($_.Reason) |" })
