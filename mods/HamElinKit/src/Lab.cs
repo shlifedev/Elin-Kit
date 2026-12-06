@@ -30,6 +30,10 @@ namespace ElinDevTools {
         // FoldForms: the page draws its own controls, so its command forms start folded away.
         internal bool Wide, FoldForms;
         internal Action Render;
+        // Window: purpose-built view (Win*.cs). The Inspector draws it in place of the command forms,
+        // and the page can also float in a window; null means the page has no such view.
+        internal Action<Rect> Window;
+        internal float WindowW=420, WindowH=460;
         internal readonly List<Command> Commands=new List<Command>();
     }
     internal sealed class Command {
@@ -101,7 +105,7 @@ namespace ElinDevTools {
             Page("작업 공간","overview","시작","자주 쓰는 기능과 조작법입니다.",DrawOverview);
             RegisterSandbox(); RegisterContent(); RegisterActivities(); RegisterWorld(); RegisterArea(); RegisterHeight(); RegisterRender();
             RegisterDiagnostics(); RegisterScenarios(); RegisterEditorCommands(); RegisterCheats();
-            AttachQuickPanels(); DecoratePages();
+            RegisterToolWindows(); AttachQuickPanels(); DecoratePages();
             InitInput(); Application.logMessageReceived+=OnLog;
             Logger.LogInfo("READY  pages="+pages.Count+"  commands="+commands.Count+"  catalogs="+catalogs.Count+"  built-for="+BuildInfo.GameVersionText);
             CheckGameBuild();

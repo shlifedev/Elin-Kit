@@ -1,0 +1,200 @@
+name: Check Elin updates
+
+# Every hour, read Elin's Steam build IDs with an anonymous SteamCMD login (scripts/GetSteamBuilds.ps1).
+# A build without an issue titled "Elin <branch> build <id>" is installed with the steam-workshop login,
+# together with the published Workshop copy of every mod, and checked with scripts/CompatCheck.ps1.
+# The report goes to that issue: closed when every check passed, open otherwise.
+# See "Automatic update check" in scripts/docs/game-update.md.
+on:
+  schedule:
+    - cron: '23 * * * *'
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: "new checks builds without an issue. public or nightly checks that branch again."
+        type: choice
+        options: [new, public, nightly]
+        default: new
+
+permissions:
+  contents: read
+  issues: write # one issue per checked build
+
+concurrency:
+  group: elin-update-check
+  cancel-in-progress: false
+
+env:
+  # Steam branches to watch. Nightly changes often and shows a break before it reaches public.
+  ELIN_BRANCHES: public,nightly
+
+jobs:
+  detect:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: pwsh
+    outputs:
+      builds: ${{ steps.find.outputs.builds }}
+
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: Find builds to check
+        id: find
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RECHECK: ${{ inputs.branch || 'new' }}
+        run: |
+          $steam = Join-Path $env:RUNNER_TEMP 'steamcmd'
+          $archive = Join-Path $env:RUNNER_TEMP 'steamcmd.zip'
+          Invoke-WebRequest 'https://steamcdn-a.akamaihd.net/client/installer/steamcmd.zip' -OutFile $archive
+          Expand-Archive -LiteralPath $archive -DestinationPath $steam
+          Push-Location -LiteralPath $steam
+          & .\steamcmd.exe +quit | Out-Null
+          # The Windows bootstrapper can return 7 after replacing itself.
+          if ($LASTEXITCODE -eq 7) { & .\steamcmd.exe +quit | Out-Null }
+          if ($LASTEXITCODE) { throw "SteamCMD initialization failed ($LASTEXITCODE)." }
+          Pop-Location
+
+          $builds = @(./scripts/GetSteamBuilds.ps1 -SteamCmd "$steam/steamcmd.exe" -Branch ($env:ELIN_BRANCHES -split ','))
+          # The issue of a checked build is the record that it was checked.
+          $todo = @(foreach ($build in $builds) {
+              $title = "Elin $($build.Branch) build $($build.BuildId)"
+              $found = gh issue list --repo $env:GITHUB_REPOSITORY --state all --search "$($build.BuildId) in:title" --json number,title
+              if ($LASTEXITCODE) { throw 'Could not search the issues.' }
+              $issue = @(($found -join "`n") | ConvertFrom-Json | Where-Object title -eq $title) | Select-Object -First 1
+              # Write-Host: anything written to the output here would become part of $todo.
+              $updated = if ($build.Updated) { $build.Updated.ToString('yyyy-MM-dd HH:mm') + ' UTC' } else { 'unknown' }
+              if ($issue -and $build.Branch -ne $env:RECHECK) {
+                  Write-Host "$title (updated $updated): checked in #$($issue.number)"
+                  continue
+              }
+              Write-Host "$title (updated $updated): to check"
+              [ordered]@{ branch = $build.Branch; buildid = $build.BuildId; issue = if ($issue) { [string]$issue.number } else { '' } }
+          })
+          # -InputObject keeps a single build as a one-element JSON array.
+          "builds=$(ConvertTo-Json -InputObject $todo -Compress)" >> $env:GITHUB_OUTPUT
+
+  check:
+    needs: detect
+    if: needs.detect.outputs.builds != '[]'
+    name: Check ${{ matrix.build.branch }} build ${{ matrix.build.buildid }}
+    runs-on: windows-latest
+    environment: steam-workshop
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      # Every build logs in to Steam with the same account. One login at a time.
+      max-parallel: 1
+      matrix:
+        build: ${{ fromJSON(needs.detect.outputs.builds) }}
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      STEAM_USERNAME: ${{ vars.STEAM_USERNAME }}
+      ELIN_BRANCH: ${{ matrix.build.branch }}
+      ELIN_BUILD: ${{ matrix.build.buildid }}
+
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: Install Elin and the published mods
+        env:
+          STEAM_CONFIG_VDF_BASE64: ${{ secrets.STEAM_CONFIG_VDF_BASE64 }}
+        run: |
+          if ($env:STEAM_USERNAME -notmatch '^[A-Za-z0-9][A-Za-z0-9_.@-]*$' -or
+              [string]::IsNullOrWhiteSpace($env:STEAM_CONFIG_VDF_BASE64)) {
+              throw 'Configure STEAM_USERNAME and STEAM_CONFIG_VDF_BASE64 in the steam-workshop environment. See scripts/docs/release.md.'
+          }
+          if ($env:ELIN_BRANCH -notmatch '^[a-z0-9_-]+$') { throw "Invalid branch name: $env:ELIN_BRANCH" }
+          $steam = Join-Path $env:RUNNER_TEMP 'steamcmd'
+          $archive = Join-Path $env:RUNNER_TEMP 'steamcmd.zip'
+          Invoke-WebRequest 'https://steamcdn-a.akamaihd.net/client/installer/steamcmd.zip' -OutFile $archive
+          Expand-Archive -LiteralPath $archive -DestinationPath $steam
+          Push-Location -LiteralPath $steam
+          & .\steamcmd.exe +quit | Out-Null
+          if ($LASTEXITCODE -eq 7) { & .\steamcmd.exe +quit | Out-Null }
+          if ($LASTEXITCODE) { throw "SteamCMD initialization failed ($LASTEXITCODE)." }
+          New-Item -ItemType Directory -Force config | Out-Null
+          [IO.File]::WriteAllBytes((Join-Path $steam 'config/config.vdf'), [Convert]::FromBase64String($env:STEAM_CONFIG_VDF_BASE64))
+          Remove-Item Env:STEAM_CONFIG_VDF_BASE64
+
+          . "$env:GITHUB_WORKSPACE/scripts/Common.ps1"
+          $game = Join-Path $env:RUNNER_TEMP 'Elin'
+          $arguments = @('+@ShutdownOnFailedCommand', '1', '+@NoPromptForPassword', '1', '+force_install_dir', $game, '+login', $env:STEAM_USERNAME, '+app_update', '2135150')
+          if ($env:ELIN_BRANCH -ne 'public') { $arguments += '-beta', $env:ELIN_BRANCH }
+          $arguments += 'validate'
+          # The DLLs players have now. Workshop downloads need an account that owns Elin.
+          foreach ($name in Get-ModNames) {
+              $id = (Get-ModConfig $name).WorkshopItemId
+              if ($id) { $arguments += '+workshop_download_item', '2135150', $id }
+          }
+          $arguments += '+quit'
+          & .\steamcmd.exe @arguments 2>&1 | ForEach-Object { "$_" } | Where-Object { $_ -match 'ERROR|Success|Downloading item' }
+          $code = $LASTEXITCODE
+          Pop-Location
+          if (!(Test-Path -LiteralPath "$game/Elin_Data/Managed/Elin.dll") -or !(Test-Path -LiteralPath "$game/BepInEx/core/Mono.Cecil.dll")) {
+              throw "Elin installation failed (SteamCMD exit $code). Check the SteamCMD session and the account license for Elin."
+          }
+          # SteamCMD can exit with 0 after a failed Workshop download. The report marks a missing DLL as not found.
+          if ($code) { Write-Output "::warning::SteamCMD exited with $code after installing Elin." }
+          exit 0
+
+      - name: Check the mods
+        id: compat
+        run: |
+          $game = Join-Path $env:RUNNER_TEMP 'Elin'
+          # With force_install_dir, Workshop items land under the game folder. Look in SteamCMD's own folder too.
+          $published = (Join-Path $game 'steamapps/workshop/content/2135150'), (Join-Path $env:RUNNER_TEMP 'steamcmd/steamapps/workshop/content/2135150')
+          ./scripts/CompatCheck.ps1 -GameRoot $game -PublishedRoot $published -Report (Join-Path $env:RUNNER_TEMP 'compat.md')
+
+      - name: Remove the cached Steam login
+        if: always()
+        run: |
+          $config = Join-Path $env:RUNNER_TEMP 'steamcmd/config/config.vdf'
+          if (Test-Path -LiteralPath $config) { Remove-Item -LiteralPath $config -Force }
+
+      - name: Report on the issue
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OUTCOME: ${{ steps.compat.outcome }}
+          ISSUE: ${{ matrix.build.issue }}
+        run: |
+          $title = "Elin $env:ELIN_BRANCH build $env:ELIN_BUILD"
+          $run = "$env:GITHUB_SERVER_URL/$env:GITHUB_REPOSITORY/actions/runs/$env:GITHUB_RUN_ID"
+          $report = Join-Path $env:RUNNER_TEMP 'compat.md'
+          $hasReport = Test-Path -LiteralPath $report
+          $verdict = switch ($env:OUTCOME) {
+              'success' { 'Every check passed.' }
+              'failure' { if ($hasReport) { 'A check failed.' } else { 'The check stopped before it wrote a report.' } }
+              default { 'The check could not run: Steam refused the login or the download, or the run was cancelled. Replace the Steam secret if the login expired (scripts/docs/release.md), then run this workflow again with this branch.' }
+          }
+          $body = @("Steam branch ``$env:ELIN_BRANCH``, build $env:ELIN_BUILD. $verdict [Run log]($run)", '')
+          if ($hasReport) { $body += Get-Content -LiteralPath $report -Raw }
+          $file = Join-Path $env:RUNNER_TEMP 'issue.md'
+          $body -join "`n" | Set-Content -LiteralPath $file -Encoding utf8NoBOM
+          Get-Content -LiteralPath $file -Raw >> $env:GITHUB_STEP_SUMMARY
+
+          $number = $env:ISSUE
+          if (!$number) {
+              $url = gh issue create --repo $env:GITHUB_REPOSITORY --title $title --body-file $file
+              if ($LASTEXITCODE) { throw 'Could not create the issue.' }
+              $number = ($url -split '/')[-1]
+          } else {
+              gh issue comment $number --repo $env:GITHUB_REPOSITORY --body-file $file
+              if ($LASTEXITCODE) { throw "Could not comment on #$number." }
+          }
+          # A passing build needs nothing more, so its issue is closed. Anything else stays open.
+          $state = gh issue view $number --repo $env:GITHUB_REPOSITORY --json state --jq .state
+          if ($env:OUTCOME -eq 'success' -and $state -eq 'OPEN') { gh issue close $number --repo $env:GITHUB_REPOSITORY --reason completed }
+          elseif ($env:OUTCOME -ne 'success' -and $state -eq 'CLOSED') { gh issue reopen $number --repo $env:GITHUB_REPOSITORY }
+          if ($LASTEXITCODE) { throw "Could not update the state of #$number." }
+          Write-Output "$title`: $verdict See #$number."

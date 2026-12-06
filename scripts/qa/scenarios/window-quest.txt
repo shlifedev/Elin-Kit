@@ -1,0 +1,58 @@
+# Quest journal window of world.quest: journal, board and source views, accepting a board request.
+# Mouse coordinates assume the 1600x900 player and the first-opening window position.
+load
+open
+wait|60
+unlock
+wait|10
+window|world.quest|1
+wait|30
+windows
+shot|01-journal-ko
+# Second running quest.
+mouse|click|770|206
+wait|10
+shot|02-journal-select
+# Board view, then a new set of requests through its button (world.quest.board).
+mouse|click|790|85
+wait|15
+shot|03-board
+mouse|click|770|112
+wait|15
+assert-status|지역 의뢰 갱신
+shot|04-board-refreshed
+# Accept the selected request from the detail strip (world.quest.accept); the result strip
+# above the window bottom moves the strip up by one row.
+mouse|click|990|442
+wait|15
+assert-status|지역 의뢰 수락
+shot|05-accepted
+mouse|click|680|85
+wait|15
+shot|06-journal-after
+# Source view.
+mouse|click|900|85
+wait|15
+shot|07-sources
+mouse|click|720|112
+wait|15
+shot|08-sources-running
+state
+language|EN
+wait|60
+mouse|click|680|85
+wait|15
+shot|09-journal-en
+mouse|click|900|85
+wait|15
+shot|10-sources-en
+# Narrow the window with its resize grip to check the stacked layout.
+mouse|drag|1312|482|982|302
+wait|20
+shot|11-narrow-en
+mouse|click|680|85
+wait|15
+shot|12-narrow-journal-en
+language|KR
+wait|60
+shot|13-narrow-journal-ko

@@ -1,0 +1,31 @@
+# Purpose-built page views draw in the Inspector, whose tab takes the page title; command forms on request;
+# a page floats in a window only on request and closes with Esc.
+load
+open
+wait|60
+tab|left|0
+nav|home
+go|world.trade
+wait|15
+windows
+shot|01-trade-in-inspector
+forms|world.trade|1
+wait|10
+shot|02-trade-forms
+forms|world.trade|0
+go|world.home
+wait|15
+shot|03-home-in-inspector
+window|world.weather|1
+wait|15
+windows
+shot|04-weather-window
+escape
+wait|10
+windows
+shot|05-esc-closed
+language|EN
+go|content.inventory
+wait|20
+shot|06-inventory-english
+state

@@ -1,0 +1,70 @@
+# Base management window (world.home): the empty state in Palmia, travel to the player's base through
+# the window's button and world.zone.travel, the overview with resource and experience steppers, the
+# resident table, the policies and research tab with an enacted and a refused policy, English labels
+# and a narrow window. Mouse coordinates assume the default 1600x900 player and the window's first placement.
+load
+open
+wait|60
+window|world.home|1
+wait|20
+shot|10-away-ko
+language|EN
+wait|30
+shot|11-away-en
+language|KR
+wait|30
+# The window's travel button meets the save gate on the read-only original slot.
+mouse|click|1137|182
+wait|10
+shot|12-away-gate
+dismiss
+unlock
+# The fixture's base (startSite, the meadow) has UID 7.
+do|world.zone.travel|7
+wait|240
+do|world.zone.inspect|
+shot|20-overview-ko
+# Money +100 and base experience +100 through the header steppers.
+mouse|click|795|135
+wait|10
+mouse|click|961|109
+wait|20
+do|world.home.inspect
+shot|21-overview-stepped
+# Residents tab; a click on the first row selects that resident.
+mouse|click|901|163
+wait|20
+mouse|click|800|213
+wait|20
+state
+shot|22-residents-ko
+# Policies and research tab: enact the first policy (resident tax, AP 6), then a refused one.
+mouse|click|1083|163
+wait|20
+shot|23-civic-ko
+mouse|click|800|216
+wait|20
+assert-status|시행
+do|world.civic.inspect
+mouse|click|800|240
+wait|10
+mouse|click|800|264
+wait|20
+shot|24-civic-enacted
+language|EN
+wait|30
+shot|30-civic-en
+mouse|click|901|163
+wait|20
+shot|31-residents-en
+mouse|click|720|163
+wait|20
+shot|32-overview-en
+# Shrink the window from its bottom-right grip to about 360x260.
+mouse|drag|1172|481|974|303
+wait|20
+shot|33-overview-narrow-en
+mouse|click|803|163
+wait|20
+shot|34-residents-narrow-en
+state

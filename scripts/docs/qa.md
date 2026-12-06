@@ -54,7 +54,7 @@ Files under `scripts/qa/scenarios/` contain one step per line. A pipe separates 
 |---|---|
 | `open`, `close`, `home` | Open or close the editor, or show the home page. |
 | `go\|pageId` | Open a tool page. |
-| `tab\|left\|n`, `tab\|bottom\|n`, `dock\|left\|bottom\|right`, `scale\|factor`, `icon\|size` | Select tabs, set dock visibility (0/1), scale the UI or size icons. |
+| `tab\|left\|n`, `tab\|bottom\|n`, `dock\|left\|bottom\|right`, `scale\|factor`, `icon\|size`, `widths\|first\|inspector` | Select tabs, set dock visibility (0/1), scale the UI, size icons, or set the first column and Inspector widths in unscaled pixels. |
 | `kind\|type`, `facet\|category`, `query\|text` | Filter the asset browser. |
 | `asset\|type\|id`, `use` | Select an asset as the brush or run its double-click action. |
 | `pc`, `card\|chara\|id`, `card\|thing\|id`, `bagitem\|id`, `tile\|dx\|dz` | Select the player, a map entity, a bag item or a player-relative tile. |
@@ -63,8 +63,12 @@ Files under `scripts/qa/scenarios/` contain one step per line. A pipe separates 
 | `unlock` | Permit original-slot writes for this session in the isolated copy. |
 | `capture\|0·1` | Simulate the pointer over a dock to capture input during a test. |
 | `do\|commandId\|args…` | Run a registered command. |
-| `fold\|key\|0·1`, `filter\|text` | Set section fold state or filter the tool tree. |
-| `star\|id`, `stars`, `treemenu\|id` | Toggle a page or command favorite, list favorites in tree order, or open the tool tree row menu of an entry. |
+| `fold\|key\|0·1`, `filter\|text` | Set section fold state or search the Tools panel. |
+| `nav\|category`, `navcheck` | Select a Tools panel category (`all`, `fav`, `start`, `items`, `people`, `map`, `world`, `home`, `view`, `data`), or fail unless every page belongs to exactly one category. |
+| `window\|pageId\|0·1`, `windows` | Open or close the tool window of a page and report whether it is purpose-built or generic, or list the open windows with their dock. |
+| `float\|panelId`, `escape` | Detach a panel into a floating window, or press Esc once and report whether the editor handled it. |
+| `forms\|pageId\|0·1` | Show the command forms of a page with a purpose-built view (1) or the view again (0). |
+| `star\|id`, `stars`, `treemenu\|id` | Toggle a page or command favorite, list favorites in saved order, or open the Tools panel row menu of an entry. |
 | `state` | Report tool, selection, brush, popup, dock width and last status message. |
 
 The verbs call the same handlers as the UI. For example, `act` calls `SceneAct` and `use` calls `QuickUse`.
@@ -78,7 +82,19 @@ The verbs call the same handlers as the UI. For example, `act` calls `SceneAct` 
 | `input.txt` | Drag three dock boundaries and open the asset context menu |
 | `languages.txt` | Open from the system menu, switch four game languages, load additional translations, bind/clear/cancel a shortcut and open with the new key |
 | `terrain-height.txt` | Terrain height tool, bottom-dock tab and palette chip, raising and flattening near the player, English labels |
-| `favorites.txt` | The empty favorites group, favorites added and removed from the tool tree, the row menu with move up and down, and English labels |
+| `favorites.txt` | The empty favorites list, favorites added and removed, the row menu with move up and down, and English labels |
+| `tool-tabs.txt` | Purpose-built page views in the Inspector with the page title on its tab, the command forms toggle, a page window closed with Esc and English labels |
+| `workshop-shots.txt` | Steam Workshop captures: each page view in a wide Inspector with its Tools category, in English and Korean. Crop the Tools and Inspector columns (x 0-864 at 100%). |
+| `tool-windows.txt` | The category check, Tools panel categories, two generic tool windows opened and one closed, favorites, the row menu, the All tree, search and English labels |
+| `window-home.txt` | Base window away from home, travel to the base, resource and experience steppers, residents, a policy enacted and one refused, English and a narrow window |
+| `window-quest.txt` | Quest journal filters and details, a board refresh and an accepted request, the quest list, English and a narrow window |
+| `window-trade.txt` | Merchants and stock in Palmia, grid view, restock, development, a zone without shops, English and 125% scale |
+| `window-faction.txt` | Faction table and relation changes from the window, prayer, conversion and its confirmation, English and a narrow window |
+| `window-inventory.txt` | Player, character and tile views, opening a container, search, dropping part of a stack, the item menu, English and a narrow window |
+| `window-traits.txt` | Feats, attributes, skills and conditions with steppers, the duration slider, removal and apply, an NPC, English, a narrow window and 125% scale |
+| `window-spells.txt` | Cooldown reset, refill, casts at a tile and the caster, granting and revoking an ability, the item menu, an NPC caster, English and a narrow window |
+
+Most window scenarios click fixed positions of the 1600×900 player with the window at its default place. Pass `-SourceSlot` with a save copy whose party is in a town, such as Palmia, because several scenarios need merchants, a request board or travel from a town.
 | `cheat-tree.txt` | Nested cheat pages in the tool tree, a category page with folded command forms, collecting a planted hidden medal, the medal zone list, the terrain height tab and English labels |
 | `docking.txt` | Column bounds, divider dragging, width persistence, split orientation, docking into an empty second column, 100% and 125% scale and bottom map tools |
 | `cheats.txt` | Cheats dock, every tile on the flat map, wall placement/fast drag/erase alignment, hostile versus friendly characters, individual and grouped rule switches and reset, combat logging, karma, fame, feat points, survival stats, ether disease, companion healing/recruitment/death/revival, waiting turns, dummy damage, English and Japanese captures, automatic switch reset after reload, save/reload and return to the entry tile |

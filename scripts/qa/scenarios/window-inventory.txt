@@ -1,0 +1,96 @@
+# Bags and equipment window (content.inventory): owner switch, thumbnail grid, containers,
+# equipment strip, action strip and a move through the window's own buttons.
+# Mouse coordinates assume the default 1600x900 player and the window at its first-open position.
+load
+open
+wait|60
+unlock
+wait|12
+# A pouch with five logs goes into the bag, and three logs lie on the tile east of the player.
+tile|1|0
+do|ct.item.create|pouch|1||ground
+card|thing|pouch
+do|ct.item.create|log|5||target
+do|ct.inv.move|target|pc|
+do|ct.item.create|log|3||ground
+give|grass|12
+window|content.inventory|1
+wait|30
+shot|01-player
+bagitem|grass
+wait|10
+shot|02-selected
+# Select the pouch (seventh cell of the second row) and open it with the primary action; the breadcrumb shows the path.
+mouse|click|885|223
+wait|10
+shot|03-container
+mouse|click|660|484
+wait|10
+shot|04-pouch
+# The pouch's own random contents vary, so find the five logs by searching for their ID.
+mouse|click|1032|84
+key|76
+key|79
+key|71
+wait|10
+mouse|click|646|183
+wait|10
+# Two logs fewer with the stepper, then "Drop at feet" puts three of the five logs on the player's tile.
+# ("Move to bag" would stack them back into the pouch: the game merges stacks anywhere in the bag.)
+mouse|click|1073|463
+wait|4
+mouse|click|1073|463
+wait|4
+shot|05-count
+mouse|click|805|484
+wait|15
+shot|06-moved
+state
+# The breadcrumb leads back to the bag and clears the search.
+mouse|click|697|110
+wait|6
+shot|07-back
+wait|10
+# The selected tile with the three logs.
+tile|1|0
+mouse|click|876|84
+wait|15
+shot|08-tile
+# A character in town: inventory and equipment, and the right-click menu of the first item.
+card|chara|
+mouse|click|777|84
+wait|20
+shot|09-chara
+mouse|rclick|646|183
+wait|10
+shot|10-menu
+dismiss
+# A worn item in the equipment strip (eleventh slot) selects it and offers Unequip.
+mouse|click|947|140
+wait|10
+shot|10b-worn
+# No character selected: the empty state with its button.
+tile|0|3
+wait|15
+shot|11-empty
+mouse|click|727|202
+wait|10
+# English labels, then a narrower window.
+language|EN
+mouse|click|675|84
+wait|20
+bagitem|grass
+wait|10
+shot|12-english
+# Search by typing into the search field.
+mouse|click|1032|84
+key|76
+key|79
+key|71
+wait|15
+shot|13-search
+# Drag the resize grip to about 380x300.
+mouse|drag|1134|497|996|340
+wait|20
+shot|14-narrow
+state

@@ -63,6 +63,8 @@ namespace ElinDevTools {
                 case "tab": ShowPanel(panels.Where(t=>t.Home==(A(1)=="left"?Dock.Primary:Dock.Bottom)).ElementAt(N(2)).Id);return "tab";
                 case "dock": prefs.ShowLeft=A(1)!="0";prefs.ShowBottom=A(2)!="0";prefs.ShowRight=A(3)!="0";return "dock";
                 case "scale": prefs.Scale=float.Parse(A(1),CultureInfo.InvariantCulture);return "scale";
+                // widths|<first column>|<Inspector> sets the left column widths in unscaled pixels.
+                case "widths": prefs.PrimaryWidth=N(1);prefs.RightW=N(2);return "widths "+N(1)+" "+N(2);
                 case "icon": prefs.IconSize=N(1);return "icon";
                 case "kind": ShowPanel("assets");SetBrowserKind(A(1));return "kind "+browserKind;
                 case "facet": browserFacet[browserKind]=A(1);browserScroll=Vector2.zero;return "facet";
@@ -96,6 +98,22 @@ namespace ElinDevTools {
                 case "capture": forceCapture=A(1)=="1";return "capture "+forceCapture;
                 case "unlock": ArmSandbox(SandboxOperation.Unlock);sandboxQueued=SandboxOperation.Unlock;return "unlock queued";
                 case "filter": treeFilter=A(1);treeRows.Clear();return "filter";
+                // nav|<category id> selects a category of the tools panel; navcheck verifies that every page has one.
+                case "nav": SetToolCat(A(1));BuildToolNav();return "nav "+A(1)+" pages="+catPages[A(1)].Count;
+                case "navcheck": return CheckToolNav();
+                // window|<page id>|1 opens the tool window of a page, window|<page id>|0 closes it; windows lists the open ones.
+                case "window": {
+                    var page=pages.FirstOrDefault(x=>x.Id==A(1));
+                    if(!CanOpenWindow(page))throw new InvalidOperationException("no window for "+A(1));
+                    if(A(2)=="0")CloseWindow(page.Id);else OpenWindow(page.Id);
+                    return "window "+page.Id+(WindowOpen(page.Id)?" open":" closed")+(page.Window!=null?" built":" generic");
+                }
+                case "windows": return "windows "+string.Join(",",prefs.OpenWindows.OrderBy(x=>x).Select(id=>id+"@"+Position(PanelById(id)).Dock));
+                // float|<panel id> detaches a panel as a dragged-out tab would; escape presses Esc once.
+                case "float": ArrangePanel(PanelById(A(1)),Dock.Floating,viewRect.center-new Vector2(S(160),S(120)));return "float "+A(1);
+                // forms|<page id>|1 shows the command forms of a page with a purpose-built view, 0 the view.
+                case "forms": if(A(2)=="0")pageForms.Remove(A(1));else pageForms.Add(A(1));return "forms "+A(1)+" "+A(2);
+                case "escape": return "escape "+(CancelOne(guiKeyboard!=0)?"handled":"passed");
                 // star|<page or command id> toggles a favorite; stars lists them in order.
                 case "star": ToggleStar(A(1));return "stars "+string.Join(",",prefs.Stars);
                 case "stars": return "stars "+string.Join(",",ShownStars());

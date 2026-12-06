@@ -11,3 +11,7 @@ elin.local.json
 .vs/
 *.user
 Thumbs.db
+# agent worktrees and local Claude settings
+/.claude/
+# SteamCMD placed in the repository by hand
+/scripts/steamcmd.exe
