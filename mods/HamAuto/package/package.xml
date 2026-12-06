@@ -1,47 +1,55 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Meta>
-  <title>Ham Auto</title>
+  <title>Ham Auto Explore &amp; Work</title>
   <id>HamAuto</id>
   <author>HolyHamster</author>
   <version>0.23.362</version>
   <loadPriority>100</loadPriority>
   <tags>Utility,QoL</tags>
-  <description>One mod for the repetitive work: it explores, repeats your action on the same kind of target, works through an area you mark and helps with farming. It always shows what it is doing and how to stop it.
+  <description>A friendly automation mod for Elin. It explores the map for you and takes over the repetitive work: mining, harvesting, working a whole area and looking after your farm. It always shows what it is doing, and you can stop it at any moment.
 
-[h2]Explore[/h2]
+[h2]Features[/h2]
+
+[h3]Auto explore[/h3]
 [list]
-[*]Press L and the character walks to the nearest place it has not seen until the map is explored
-[*]On the way it picks up items, fights, opens containers, disarms traps, uses shrines, rests and eats, each with its own switch
-[*]Shift+L adds gathering and vein mining, and the comma and period keys walk to the stairs
+[*]Walks to the places you have not seen yet until the whole map is explored
+[*]Picks up items, fights, opens chests, disarms traps, uses shrines, rests and eats along the way
+[*]Can gather and mine veins as it goes, or walk straight to the stairs
+[*]Each of these has its own on/off switch
 [/list]
 
-[h2]Repeat and areas[/h2]
+[h3]Repeat[/h3]
 [list]
-[*]Hold Left Shift while you start mining or harvesting, and the character continues with the nearest target of the same kind
-[*]Hold Left Alt and click two corners to mine, harvest, plow, dig, sow or place over a whole area
-[*]The targets are highlighted before anything starts
-[*]Walks with the game's own pathfinding and uses the game's own actions, so skills, loot and experience are unchanged
+[*]Start mining or harvesting once, and it carries on with the nearest target of the same kind
 [/list]
 
-[h2]Farming help[/h2]
+[h3]Area work[/h3]
 [list]
-[*]Point at a plant to see its growth stage, the days until harvest and whether it is watered
-[*]The examine key shows the seed a plant grew from
-[*]Fertilizer lets a picked fruit tree on a field bear fruit again (optional)
+[*]Mark an area with two clicks to mine, harvest, plow, dig, sow or place across all of it
+[*]Shows and counts the targets before anything starts
+[*]Leaves the walls and floors you built and the crops you planted alone
 [/list]
 
-[h2]Always in control[/h2]
+[h3]Farming help[/h3]
 [list]
-[*]A status line shows when the mod is ready, what it is working on and why it stopped
-[*]Click the map, press a movement key or Esc to stop at once
-[*]Stops when stamina or health runs low or when you are overweight
-[*]Fights an enemy that comes at you and then goes back to the work, or stops instead if you prefer
-[*]Leaves the walls and floors you built and the crops you sowed alone
-[*]Never continues into a crime
-[*]F9 opens one settings menu with every switch, limit and key
+[*]Hover over a plant to see its growth stage, the days until harvest and whether it is watered
+[*]Check which seed a plant grew from
+[*]Fertilizer lets a picked fruit tree bear fruit again (optional)
+[/list]
+
+[h3]Safe and easy to stop[/h3]
+[list]
+[*]One line under your character says what the mod is doing and why it stopped
+[*]Click the map, press a movement key or Esc, and it stops at once
+[*]Stops by itself when health or stamina runs low, or when you carry too much
+[*]Fights back when an enemy attacks, then returns to work. It can stop instead if you prefer
+[*]Never carries on into a crime
 [/list]
 
 [hr][/hr]
-[b]Languages[/b]: English, Japanese, Simplified Chinese, Traditional Chinese, Korean, German, Spanish, French, Brazilian Portuguese, Russian, Turkish, Vietnamese (follows your game language)
+[b]Default keys[/b]: L to explore, hold Left Shift to repeat, hold Left Alt and click to mark an area. You can change them all
+[b]Settings[/b]: everything is in the Esc menu under Ham → Auto Explore &amp; Work
+[b]Compatibility[/b]: may not be compatible with the following mods, because they do the same jobs: AutoExplore, AutoAct, Auto Continue Mining, AutoSow
+[b]Languages[/b]: English, Korean, Japanese, Chinese and more, 12 in all (follows your game language)
 [b]Tested with[/b]: Elin EA 23.362 Patch 1</description>
 </Meta>

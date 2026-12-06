@@ -5,6 +5,8 @@ mouse|middle|100|108
 mouse|middle|100|34
 system-menu
 wait|12
+open-ham-menu
+wait|12
 shot|esc-menu
 click-kit-entry
 wait|8

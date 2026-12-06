@@ -1,4 +1,4 @@
-# Using Ham Improve Ability Window
+# Using Ham Ability Window+
 
 Press **K** on the map to open a window in the middle of the screen with every spell and ability your character knows. Look one up, use it, or drag it onto the hot bar from there. Press **K** or **Esc** to close it.
 
@@ -85,7 +85,9 @@ An ability counts as a mod's when the mod added it. A game ability that a mod on
 
 ## Settings
 
-`BepInEx/config/ham.elin.improveabilitywindow.cfg`:
+Press **Esc** and open **Ham > Ability Window+**. **Open the ability window** opens it without the key, and **Key** changes the key: press the new key, alone or with Shift, Ctrl or Alt held. The dialog has a button that clears the key and one that cancels. **Ham** is a submenu that Ham mods share.
+
+The same key and the rest are in `BepInEx/config/ham.elin.improveabilitywindow.cfg`:
 
 | Setting | Effect |
 |---|---|
@@ -94,7 +96,7 @@ An ability counts as a mod's when the mod added it. A game ability that a mod on
 | `Tab` | The tab the window opens with. The tabs in the window change it. |
 | `IconSize` | The icon size of the cards, 36 to 96. The slider in the window changes it. |
 
-If another mod already uses **K**, change `ToggleKey` here or the key of the other mod.
+If another mod already uses **K**, change the key under **Ham > Ability Window+** or the key of the other mod. The key answers only while exactly its modifiers are held, so **K** does nothing while Shift is down.
 
 ## Removing the mod
 

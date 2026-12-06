@@ -1,6 +1,6 @@
 # Changelog
 
-Player-facing changes to Ham Auto, newest first, in one section per `<major>.<minor>` series. Add new entries to the top section. Each Steam Workshop release gets the next patch number, and the entries added since the previous release become its change note on the item's **Change Notes** tab. See [release notes](../../scripts/docs/release.md#release-notes) for the format.
+Player-facing changes to Ham Auto Explore & Work, newest first, in one section per `<major>.<minor>` series. Add new entries to the top section. Each Steam Workshop release gets the next patch number, and the entries added since the previous release become its change note on the item's **Change Notes** tab. See [release notes](../../scripts/docs/release.md#release-notes) for the format.
 
 ## 0.1
 
@@ -32,4 +32,5 @@ Player-facing changes to Ham Auto, newest first, in one section per `<major>.<mi
 - Jobs stop on their own when stamina or health runs low or when the character is overweight.
 - When an enemy that is after you comes into view during repeating or area work, the character fights it and then goes back to the work. A switch makes the work stop instead.
 - Walls and floors you built and plants you sowed are left alone, and a job never continues into a crime.
-- One settings menu has every switch, limit and key. It is in the game's Esc menu under **Ham > AutoMod**, and **F9** opens it too.
+- One settings menu has every switch, limit and key. It is in the game's Esc menu under **Ham > Auto Explore & Work**, the submenu that Ham mods share.
+- Every key can be changed there. The keys that start something take a combination such as **Shift+L**, and the key dialog has buttons to clear the key and to cancel.

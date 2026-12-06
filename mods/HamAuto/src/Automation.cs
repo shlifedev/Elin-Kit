@@ -300,23 +300,76 @@ namespace HamAuto {
                 case "explore-mode": Explore.CycleMode(); return "gather=" + Plugin.Instance.ExploreGather.Value + " mine=" + Plugin.Instance.ExploreMine.Value;
                 case "pickup": Explore.TogglePickUp(); return "pickup=" + Plugin.Instance.ExplorePickUp.Value;
                 case "stairs": Explore.WalkToStairs(p.Length < 2 || p[1] != "up"); return State();
-                case "settings": Settings.Open(); return "menu open=" + EClass.ui.contextMenu.isActive;
-                // system-menu: open the game's Esc menu and unfold Ham > AutoMod in it, or fail when the entry is missing.
+                // system-menu: open the game's Esc menu and unfold Ham > Auto Explore & Work in it, or fail when the entry is missing.
                 case "system-menu": {
                     HotItemContext.Show("system", new Vector3(Screen.width * .5f, Screen.height * .5f, 0f));
                     var menu = EClass.ui.contextMenu.currentMenu;
                     if (!menu) return "ERROR the system menu did not open";
                     UIContextMenuPopper ham = null, own = null;
                     foreach (var popper in menu.GetComponentsInChildren<UIContextMenuPopper>(true)) {
-                        if (popper.id == Settings.SharedMenu && ReferenceEquals(popper.parent, menu)) ham = popper;
+                        if (popper.id == HamShared.HamMenu.Label && ReferenceEquals(popper.parent, menu)) ham = popper;
                         else if (popper.id == Settings.OwnMenu) own = popper;
                     }
-                    if (!ham || !own) return "ERROR no " + Settings.SharedMenu + " > " + Settings.OwnMenu + " in the system menu";
+                    if (!ham || !own) return "ERROR no " + HamShared.HamMenu.Label + " > " + Settings.OwnMenu + " in the system menu";
                     ham.Pop();
                     own.Pop();
-                    return "system menu with " + Settings.SharedMenu + " > " + Settings.OwnMenu + ", entries=" + own.menu.GetComponentsInChildren<UIContextMenuItem>(true).Length;
+                    return "system menu with " + HamShared.HamMenu.Label + " > " + Settings.OwnMenu + ", entries=" + own.menu.GetComponentsInChildren<UIContextMenuItem>(true).Length;
+                }
+                // menu-click|text: after system-menu, press the entry under Ham > Auto Explore & Work whose label starts with the text.
+                case "menu-click": {
+                    var root = EClass.ui.contextMenu.currentMenu;
+                    if (!root) return "ERROR no menu is open";
+                    var menus = new System.Collections.Generic.List<UIContextMenu> { root };
+                    for (int i = 0; i < menus.Count; i++)
+                        foreach (var popper in menus[i].GetComponentsInChildren<UIContextMenuPopper>(true))
+                            if (popper.menu && !menus.Contains(popper.menu)) menus.Add(popper.menu);
+                    foreach (var menu in menus)
+                        foreach (var item in menu.GetComponentsInChildren<UIContextMenuItem>(true)) {
+                            if (!item.textName || !item.button || !item.textName.text.StartsWith(p[1])) continue;
+                            string label = item.textName.text;
+                            item.button.onClick.Invoke();
+                            return "clicked " + label + " / " + UiState();
+                        }
+                    return "ERROR no menu entry starts with " + p[1];
+                }
+                // menu-pop|label: after system-menu, unfold the submenu with this label, such as another Ham mod's.
+                case "menu-pop": {
+                    var root = EClass.ui.contextMenu.currentMenu;
+                    if (!root) return "ERROR no menu is open";
+                    var menus = new System.Collections.Generic.List<UIContextMenu> { root };
+                    for (int i = 0; i < menus.Count; i++)
+                        foreach (var popper in menus[i].GetComponentsInChildren<UIContextMenuPopper>(true)) {
+                            if (popper.id == p[1]) {
+                                popper.Pop();
+                                return "unfolded " + p[1] + ", entries=" + popper.menu.GetComponentsInChildren<UIContextMenuItem>(true).Length;
+                            }
+                            if (popper.menu && !menus.Contains(popper.menu)) menus.Add(popper.menu);
+                        }
+                    return "ERROR no submenu " + p[1];
+                }
+                // expect-ui|text: the line about the open menu and the top window must contain the text.
+                case "expect-ui": {
+                    string ui = UiState();
+                    return ui.Contains(p[1]) ? "ok " + ui : "ERROR expected " + p[1] + " in: " + ui;
+                }
+                // held|LeftShift,LeftControl or held|off: modifiers taken as held, which a test window cannot be sent.
+                case "held": {
+                    HamShared.HamKeys.TestHeld = p.Length < 2 || p[1] == "off" ? null
+                        : p[1].Split(',').Select(name => (KeyCode)System.Enum.Parse(typeof(KeyCode), name)).ToArray();
+                    return "held=" + (HamShared.HamKeys.TestHeld == null ? "off" : p[1]);
+                }
+                // tap|LeftShift: a key pressed and released while the key dialog waits.
+                case "tap": {
+                    var key = (KeyCode)System.Enum.Parse(typeof(KeyCode), p[1]);
+                    if (!HamShared.HamKeyDialog.Pressed(key)) HamShared.HamKeyDialog.Released(key);
+                    return "tapped " + key + " / " + UiState();
                 }
                 case "keys": return Settings.KeyHelp().Replace("\n", " / ").Replace("\r", "");
+                // expect-keys|text: the key guide must contain the text.
+                case "expect-keys": {
+                    string keys = Settings.KeyHelp().Replace("\n", " / ").Replace("\r", "");
+                    return keys.Contains(p[1]) ? "ok " + keys : "ERROR expected " + p[1] + " in: " + keys;
+                }
                 // growth|dx|dz: the growth text for a tile of the site.
                 case "growth": return Farming.Growth(At(p[1], p[2]).cell) ?? "(none)";
                 case "hooks": return Plugin.HookFailures.Count == 0 ? "ok all hooks applied" : "ERROR failed hooks: " + string.Join(", ", Plugin.HookFailures.ToArray());
@@ -366,6 +419,14 @@ namespace HamAuto {
             int count = 0;
             EClass.pc.things.Foreach(t => { if (t.id == id) count += t.Num; }, true);
             return count;
+        }
+
+        // Whether a context menu is open, the window on top, and whether the key dialog is waiting.
+        static string UiState() {
+            var menu = EClass.ui.contextMenu.currentMenu;
+            var top = EClass.ui.GetTopLayer();
+            return "menu=" + (menu && menu.gameObject.activeInHierarchy ? "open" : "closed") + " top=" + (top ? top.GetType().Name : "none")
+                + " key-dialog=" + (HamShared.HamKeyDialog.Busy ? "open" : "closed");
         }
 
         static string State() {

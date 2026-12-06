@@ -28,7 +28,7 @@ namespace HamImproveAbilityWindow {
         // Runs every frame from Plugin.Update.
         internal static void Tick() {
             var plugin = Plugin.Instance;
-            if (plugin == null || !plugin.ToggleKey.Value.IsDown() || Time.frameCount == toggleFrame) return;
+            if (plugin == null || HamShared.HamKeyDialog.Busy || !HamShared.HamKeys.Down(plugin.ToggleKey.Value) || Time.frameCount == toggleFrame) return;
             if (EInput.isInputFieldActive) return;
             toggleFrame = Time.frameCount;
             Toggle();

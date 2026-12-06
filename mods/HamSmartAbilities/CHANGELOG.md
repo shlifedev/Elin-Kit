@@ -4,6 +4,9 @@ Player-facing changes to Ham Smart Crafting, newest first, in one section per `<
 
 ## 1.0
 
+### Settings
+- The switches of the mod are in the game's Esc menu under **Ham > Smart Crafting**: craftable first, the question before a batch that could kill the character, and stopping processing before stamina runs out.
+
 ### Smart Craft
 - New ability **Smart Craft**, always known, next to Quick Craft. It opens one window with the recipes of every crafting station on the current map, plus the ones you can make by hand.
 - Its icon is the Quick Craft hammer on a red stone, so you can tell the two apart in the list and on the hot bar.

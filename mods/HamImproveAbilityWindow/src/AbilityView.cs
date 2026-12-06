@@ -97,7 +97,7 @@ namespace HamImproveAbilityWindow {
             status = Ui.Cell(window, "", 13, Ui.Good);
             status.rectTransform.At(Margin, height - 16 - TailHeight, split - Margin, TailHeight);
             // The game font has no middle dot or tilde; the hints are spaced instead.
-            hints = Ui.Cell(window, Tr.T("Enter 사용   끌어서 배치   1-9 단축바   F 즐겨찾기   {0} 닫기", Plugin.Instance.ToggleKey.Value), 12, Ui.Dim, TextAnchor.MiddleRight);
+            hints = Ui.Cell(window, Tr.T("Enter 사용   끌어서 배치   1-9 단축바   F 즐겨찾기   {0} 닫기", HamShared.HamKeys.Name(Plugin.Instance.ToggleKey.Value)), 12, Ui.Dim, TextAnchor.MiddleRight);
             hints.rectTransform.At(split, height - 16 - TailHeight, width - split - Margin, TailHeight);
         }
 

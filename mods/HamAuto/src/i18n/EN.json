@@ -1,4 +1,6 @@
 {
+ "Shift, Ctrl, Alt와 함께 눌러도 된다": "Shift, Ctrl and Alt can be held with it",
+ "키 지우기": "Clear the key",
  "반복 · 대상 {0}곳": "Repeat · {0} targets",
  "아직 보지 못한 곳의 대상도 포함": "Include targets in places not seen yet",
  "범위 {0}칸": "range {0} tiles",

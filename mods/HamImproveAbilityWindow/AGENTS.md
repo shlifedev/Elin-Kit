@@ -1,4 +1,4 @@
-# Ham Improve Ability Window instructions
+# Ham Ability Window+ instructions
 
 These rules apply to `mods/HamImproveAbilityWindow/` and add to the repository instructions in the root `AGENTS.md`. The mod opens a window in the middle of the screen (K by default) where the player looks up, uses and assigns the character's spells and abilities, and it names the mod behind an ability that the game does not ship.
 
@@ -6,7 +6,7 @@ These rules apply to `mods/HamImproveAbilityWindow/` and add to the repository i
 
 | File | Contents |
 |---|---|
-| `src/Plugin.cs` | Entry point, config entries (`ToggleKey`, `View`, `Tab`), the `Guard` helper and the snapshot of the game's element rows |
+| `src/Plugin.cs` | Entry point, config entries (`ToggleKey`, `View`, `Tab`), the `Guard` and `Hook` helpers, the entry in the Esc menu and the snapshot of the game's element rows |
 | `src/AbilityWindow.cs` | The window as a game layer (`ELayer`): open and close, keys, right-click, selection, tabs, sort, search, use, favorites, hot bar |
 | `src/AbilityView.cs` | Layout and drawing: caption, search, tabs, cards, list rows, detail panel, and the pointer handler |
 | `src/AbilityDrag.cs` | Dragging an ability out of the window onto the game's slots |
@@ -21,7 +21,7 @@ These rules apply to `mods/HamImproveAbilityWindow/` and add to the repository i
 
 The user approved these. Keep them unless the user asks for a change.
 
-- The mod is its own Workshop item, titled Ham Improve Ability Window, and opens with **K**. It leaves the game's ability widget alone.
+- The mod is its own Workshop item, titled Ham Ability Window+, and opens with **K**. The user chose the title; the entry in the Esc menu is the title without Ham. Only the title changed from Ham Improve Ability Window: the folder, the package id and the assembly stay `HamImproveAbilityWindow` and the GUID stays `ham.elin.improveabilitywindow`, so the players' config file keeps its name. It leaves the game's ability widget alone.
 - The window looks like the game's windows: the crafting window's parchment, caption and close button, the game font, and the game's own description note in the detail panel. Do not add IMGUI screens.
 - The window must read at a glance. The user found the first version pretty but hard to take in. What followed, and should stay:
   - Large cards (60 px icons) with the name and the cost on every card, on a dark panel that sets them off from the paper.
@@ -41,7 +41,8 @@ The user approved these. Keep them unless the user asks for a change.
 
 ## Game integration
 
-- The mod has no Harmony patches and no reflection, so `touchpoints.json` has no entries. If a patch becomes necessary, add a guarded helper to `Plugin` that records failures, route the patch through it and list the target in `touchpoints.json`.
+- The mod has one Harmony patch and no reflection: a postfix on `UIContextMenuManager.Create` puts Ham > Ability Window+ in the game's Esc menu, with an entry that opens the window and one that changes its key (`Plugin.SystemMenu`, with `shared/HamMenu`). Patch through `Plugin.Hook`, which records a failed patch in `Plugin.HookFailures` and lets the mod start, and list the target in `touchpoints.json`.
+- The toggle key is read with `HamKeys.Down`, not BepInEx's `IsDown`: it answers while exactly its modifiers are held and does not mind other keys, such as a movement key.
 - Wrap callbacks from the game and from UI events in `Plugin.Guard`.
 - The window is a runtime `ELayer` added with `EClass.ui.AddLayer(layer)`. As a layer it pauses the game, keeps keys and clicks from the map, and closes with Esc. The game reports a right-click on mouse down and closes the top window when the player's `rightClickClose` option is on, so `AbilityWindow.OnRightClick` handles the right-click itself: on an ability it uses the ability, elsewhere it calls the base.
 - An ability is used the way `ButtonAbility` does it: `ButtonAbility.TryUse(act)` when it can target the character, otherwise `player.SetCurrentHotItem(new HotItemAct(row))`. The window closes first and the use runs on the next frame (`core.actionsNextFrame`).

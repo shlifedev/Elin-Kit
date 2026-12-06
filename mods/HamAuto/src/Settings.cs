@@ -1,47 +1,31 @@
 using System.Text;
 using BepInEx.Configuration;
+using HamShared;
 using UnityEngine;
 
 namespace HamAuto {
-    // The one place to change the mod: a menu of the game's own kind, opened with the settings key.
+    // The one place to change the mod: a submenu of the menu the game opens with Esc.
     // Every entry writes the same config file that BepInEx reads at start.
     internal static class Settings {
         static string T(string korean) { return AutoText.T(korean); }
 
-        // The label of the submenu every Ham mod shares in the game's system menu, and of ours inside it.
-        internal const string SharedMenu = "Ham", OwnMenu = "AutoMod";
+        // The label of our submenu inside the one every Ham mod shares.
+        internal const string OwnMenu = "Auto Explore & Work";
 
-        internal static void Open() {
-            var menu = EClass.ui.CreateContextMenu();
-            Fill(menu);
-            menu.Show();
-        }
-
-        // Harmony postfix on UIContextMenuManager.Create: the settings also stand in the menu the
-        // game opens with Esc, under Ham > AutoMod, so they need no key of their own.
+        // Harmony postfix on UIContextMenuManager.Create: the settings stand in the menu the game
+        // opens with Esc, under Ham > Auto Explore & Work. The mod has no key for them.
         static void SystemMenu(string menuName, UIContextMenu __result) {
             try {
-                if (menuName != "ContextSystem" || !__result || !Plugin.Instance) return;
-                Fill(Child(Child(__result, SharedMenu), OwnMenu));
+                if (menuName != HamMenu.SystemMenu || !__result || !Plugin.Instance) return;
+                Fill(HamMenu.Child(HamMenu.In(__result), OwnMenu));
             } catch (System.Exception e) {
                 Plugin.Warn("System menu entry failed: " + e);
             }
         }
 
-        // The submenu with this label, made when no mod has made it yet. Ham mods are separate
-        // DLLs, so they find the shared submenu by its label and not through common code.
-        static UIContextMenu Child(UIContextMenu menu, string label) {
-            foreach (var popper in menu.GetComponentsInChildren<UIContextMenuPopper>(true))
-                if (popper.id == label && ReferenceEquals(popper.parent, menu) && popper.menu) return popper.menu;
-            var child = menu.AddChild(label);
-            // The game looks the label up as a text id. Ours is a name and stays as written.
-            if (child.popper && child.popper.textName) child.popper.textName.text = label;
-            return child;
-        }
-
         static void Fill(UIContextMenu menu) {
             var plugin = Plugin.Instance;
-            menu.AddButton(T("단축키 안내"), ShowKeys);
+            menu.AddButton(T("단축키 안내"), () => { HamMenu.CloseAll(menu); ShowKeys(); });
 
             var explore = menu.AddChild(T("탐험"));
             Toggle(explore, "아이템 줍기", plugin.ExplorePickUp);
@@ -81,12 +65,13 @@ namespace HamAuto {
 
             var keys = menu.AddChild(T("단축키"));
             Key(keys, "탐험 시작·중지", plugin.ExploreKey);
+            Key(keys, "탐험 중 채집·채굴 전환", plugin.ExploreModeKey);
+            Key(keys, "아이템 줍기 켬·끔", plugin.PickUpKey);
             Key(keys, "내려가는 계단으로 이동", plugin.StairsDownKey);
             Key(keys, "올라가는 계단으로 이동", plugin.StairsUpKey);
             Key(keys, "영역 지정", plugin.AreaKey);
             Key(keys, "같은 대상 반복", plugin.HoldKey);
             Key(keys, "작업 중지 (추가 키)", plugin.StopKey);
-            Key(keys, "설정", plugin.SettingsKey);
 
             Toggle(menu, "상태 표시줄", plugin.ShowStatus);
         }
@@ -107,33 +92,42 @@ namespace HamAuto {
             menu.AddSlider(T(label), value => ((int)value).ToString(), entry.Value, value => entry.Value = (int)value, min, max, true, false);
         }
 
-        // A key is chosen in the game's own key dialog. Delete clears it there, and Esc keeps the old key.
+        // A hotkey: one key, or a key with Shift, Ctrl and Alt. The whole system menu closes for the
+        // key dialog, which has a button to clear the key and one to cancel.
+        static void Key(UIContextMenu menu, string label, ConfigEntry<KeyboardShortcut> entry) {
+            string name = T(label);
+            menu.AddButton(name + ": " + Keys.Name(entry.Value), () => {
+                HamMenu.CloseAll(menu);
+                Keys.Ask(name, false, picked => {
+                    entry.Value = picked;
+                    Indicator.Flash(name + ": " + Keys.Name(picked));
+                });
+            });
+        }
+
+        // A key that is held, such as the repeat key: one key and no combination.
         static void Key(UIContextMenu menu, string label, ConfigEntry<KeyCode> entry) {
             string name = T(label);
             menu.AddButton(name + ": " + Keys.Name(entry.Value), () => {
-                var map = new EInput.KeyMap { action = EAction.None, key = entry.Value };
-                var dialog = Dialog.Keymap(map);
-                if (dialog.textDetail != null) dialog.textDetail.SetText(AutoText.T("'{0}'에 쓸 키를 누른다", name));
-                dialog.SetOnKill(() => {
-                    if (map.key == entry.Value) return;
-                    entry.Value = map.key;
-                    Indicator.Flash(name + ": " + Keys.Name(map.key));
+                HamMenu.CloseAll(menu);
+                Keys.Ask(name, true, picked => {
+                    entry.Value = picked.MainKey;
+                    Indicator.Flash(name + ": " + Keys.Name(picked.MainKey));
                 });
             });
         }
 
         internal static string KeyHelp() {
             var plugin = Plugin.Instance;
-            string explore = Keys.Name(plugin.ExploreKey.Value);
             var text = new StringBuilder();
-            text.Append(explore).Append("  ").AppendLine(T("탐험 시작·중지"));
-            text.Append("Shift+").Append(explore).Append("  ").AppendLine(T("탐험 중 채집·채굴 전환"));
-            text.Append("Ctrl+").Append(explore).Append("  ").AppendLine(T("아이템 줍기 켬·끔"));
+            text.Append(Keys.Name(plugin.ExploreKey.Value)).Append("  ").AppendLine(T("탐험 시작·중지"));
+            text.Append(Keys.Name(plugin.ExploreModeKey.Value)).Append("  ").AppendLine(T("탐험 중 채집·채굴 전환"));
+            text.Append(Keys.Name(plugin.PickUpKey.Value)).Append("  ").AppendLine(T("아이템 줍기 켬·끔"));
             text.Append(Keys.Name(plugin.StairsDownKey.Value)).Append("  ").AppendLine(T("내려가는 계단으로 이동"));
             text.Append(Keys.Name(plugin.StairsUpKey.Value)).Append("  ").AppendLine(T("올라가는 계단으로 이동"));
             text.Append(Keys.Name(plugin.HoldKey.Value)).Append(" + ").Append(T("채굴·수확")).Append("  ").AppendLine(T("같은 대상 반복"));
             text.Append(Keys.Name(plugin.AreaKey.Value)).Append(" + ").Append(T("좌클릭")).Append("  ").AppendLine(T("영역 지정"));
-            text.Append(Keys.Name(plugin.SettingsKey.Value)).Append("  ").AppendLine(T("설정"));
+            text.Append("Esc > ").Append(HamMenu.Label).Append(" > ").Append(OwnMenu).Append("  ").AppendLine(T("설정"));
             text.Append(T("지도 클릭, 이동, Esc로 멈춘다"));
             return text.ToString();
         }

@@ -1,4 +1,4 @@
-# Ham Improve Ability Window. Run with:
+# Ham Ability Window+. Run with:
 #   UiShots.ps1 -Script scripts/qa/scenarios/ability-window.txt -ExtraMod HamImproveAbilityWindow,HamSmartAbilities
 # Ham Smart Crafting supplies a mod ability (ActSmartCraft) for the source tag. Needs a save with an owned base.
 # Keys go through the window's own handlers (toggle, press, back): the isolated player receives posted

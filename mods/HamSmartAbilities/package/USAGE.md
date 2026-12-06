@@ -60,7 +60,7 @@ The forecast uses the worst case for feats that randomize stamina use, so the re
 
 ## Settings
 
-`BepInEx/config/ham.elin.smartabilities.cfg` holds three switches, all on by default, and the list of favorites.
+Press **Esc** and open **Ham > Smart Crafting** for the three switches, all on by default. **Ham** is a submenu that Ham mods share. The same switches and the list of favorites are in `BepInEx/config/ham.elin.smartabilities.cfg`.
 
 | Setting | Effect |
 |---|---|

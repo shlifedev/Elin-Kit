@@ -1,4 +1,4 @@
-# Ham Improve Ability Window
+# Ham Ability Window+
 
 Read the repository instructions in the root `AGENTS.md`, then the rules for this mod.
 

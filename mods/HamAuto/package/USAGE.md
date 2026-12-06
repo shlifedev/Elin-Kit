@@ -1,6 +1,6 @@
-# Ham Auto
+# Ham Auto Explore & Work
 
-Ham Auto does the repetitive work for you: it explores a map, repeats an action on the same kind of target, works through an area you mark, and helps with farming. It uses the game's own actions, so skill checks, loot and experience are the same as when you do each step yourself.
+Ham Auto Explore & Work does the repetitive work for you: it explores a map, repeats an action on the same kind of target, works through an area you mark, and helps with farming. It uses the game's own actions, so skill checks, loot and experience are the same as when you do each step yourself.
 
 The mod always shows what it is about to do and what it is doing, in the places where the game shows its own hints. While you aim, a cue stands beside the pointer and the targets are marked on the map. While a job runs, one line stands on the game's progress gauge under the character, and it says why the job stopped. **Click the map, press a movement key or press Esc to stop any job.**
 
@@ -15,9 +15,9 @@ The mod always shows what it is about to do and what it is doing, in the places 
 | **.** (period) | Walk to the stairs up |
 | **Left Shift** + mine or harvest | Repeat on the same kind of target |
 | **Left Alt** + left-click | Mark an area |
-| **F9**, or **Esc** and then **Ham > AutoMod** | Open the settings menu |
+| **Esc** and then **Ham > Auto Explore & Work** | Open the settings menu |
 
-Every key can be changed in the settings menu under **Keys**. The keys do nothing while you type or while a window is open.
+Every key above can be changed in the settings menu under **Keys**. Pick an entry and press the new key. The keys that start something take a combination too: hold Shift, Ctrl or Alt and press a key, such as **Shift+L**. The dialog has a button that clears the key and one that cancels; Esc cancels as well. A key answers only while exactly its modifiers are held, so **L** does nothing while Shift is down. The keys do nothing while you type or while a window is open.
 
 ## Explore
 
@@ -101,9 +101,7 @@ When a hostile creature that is after you or your allies comes into view, the ch
 
 ## Settings
 
-Press **Esc** and open **Ham > AutoMod**, or press **F9**. Both show the same menu, with every switch, the health and stamina limits and the keys. A **Key guide** at the top lists the current keys.
-
-The F9 key can be changed or cleared under **Keys > Settings**. The entry in the Esc menu stays.
+Press **Esc** and open **Ham > Auto Explore & Work**. The menu has every switch, the health and stamina limits and the keys. A **Key guide** at the top lists the current keys. **Ham** is a submenu that Ham mods share, so other Ham mods appear beside it.
 
 The same settings are in `BepInEx/config/ham.elin.auto.cfg`. Two are only there:
 
@@ -114,4 +112,4 @@ The same settings are in `BepInEx/config/ham.elin.auto.cfg`. Two are only there:
 
 ## Other mods
 
-Ham Auto does the work of AutoExplore, AutoAct, Auto Continue Mining and AutoSow. Turn those off while you use it, or two mods will pick the next target at the same time and share the same keys.
+Ham Auto Explore & Work does the work of AutoExplore, AutoAct, Auto Continue Mining and AutoSow. Turn those off while you use it, or two mods will pick the next target at the same time and share the same keys.

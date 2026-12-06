@@ -1,4 +1,4 @@
-# Ham Auto instructions
+# Ham Auto Explore & Work instructions
 
 These rules apply to `mods/HamAuto/` and add to the repository instructions in the root `AGENTS.md`. The mod is the user's one place for automation: exploring, repeating actions, area work and farming help. It replaces a set of separate Workshop mods (AutoExplore, AutoAct, Auto Continue Mining, AutoSow and farming helpers) that each picked the next job on their own and collided.
 
@@ -15,8 +15,9 @@ These rules apply to `mods/HamAuto/` and add to the repository instructions in t
 | `src/Area.cs` | Marking an area with the pointer, the preview, and the target rules for each held tool or item |
 | `src/Explore.cs` | `ExploreJob`: the flood search for the next thing of interest, and each step of exploring |
 | `src/Farming.cs` | Growth text, examining a crop and fruit regrowth |
-| `src/Keys.cs` | Hotkeys |
-| `src/Settings.cs` | The settings menu, built from the game's context menu |
+| `src/Keys.cs` | Hotkeys, read and chosen through `shared/HamMenu/HamKeys.cs` |
+| `src/Settings.cs` | The settings menu, a submenu of the game's Esc menu |
+| `shared/HamMenu/` | The `Ham` submenu of the Esc menu, shared with Elin Kit |
 | `src/Indicator.cs` | The cue beside the pointer and the line on the game's progress gauge |
 | `src/AutoText.cs` | Translation lookup; catalogs in `src/i18n/` |
 | `src/Automation.cs` | Test entry for the QA harness |
@@ -39,7 +40,9 @@ The user approved these. Keep them unless the user asks for a change.
 - Repeat and area work fight a hostile that is after the party and then return to the work (`Safety` / `FightBack`). The user's first hand test stopped on every wild putty near the base, which made the repeat look as if it did nothing. Stopping is left for damage without an enemy in sight, for an enemy the character cannot hurt and for low health.
 - An area starts only on the second click. The user disliked automatic plowing shapes that grew from a misclick.
 - Exploring picks up what the game's own pickup filter allows, and never an item the player dropped (`Card.ignoreAutoPick`). Risky steps are off by default: gathering, vein mining and going down the stairs.
-- One settings menu, reached two ways: the game's Esc menu under Ham > AutoMod, and the settings key. Every option the player needs is there, with the same config file behind it. The user asked for the Esc entry so the menu does not depend on a key. `Ham` is the submenu every Ham mod shares: a mod finds it by its label and makes it when it is missing (`Settings.Child`), because the mods share no DLL. Elin Kit still adds its own entry at the top level.
+- One settings menu, in the game's Esc menu under Ham > Auto Explore & Work, and nowhere else. Every option the player needs is there, with the config file behind it. The mod has no key for the menu: the user had the F9 key removed, so do not add one. `Ham` is the submenu every Ham mod shares, and Elin Kit stands in it too. A mod finds it by its label and makes it when it is missing (`shared/HamMenu`, compiled into each mod), because the mods share no DLL.
+- Every hotkey that starts something can be a combination: a key alone or with Shift, Ctrl and Alt, each with its own entry under Keys (`KeyboardShortcut`). The user asked for combinations such as Shift+L to be assignable, so the mode key and the pickup key are entries of their own and no longer fixed variants of the explore key. A hotkey answers only while exactly its modifiers are held. The keys that are held, for repeating and for marking an area, and the extra stop key stay single keys.
+- The key dialog has a button to cancel and one to clear the key, and an entry that opens it closes the whole Esc menu first. The user asked for both: the game's own key dialog has no button, and a button of a nested menu closes only two levels.
 - Other mods' source is reference only. Write our own code. Using the same algorithm is fine, such as the early-exit flood search that AutoExplore also uses.
 - Multiplayer is out of scope. The user does not play it.
 
@@ -61,7 +64,7 @@ Every phase of the first plan is in 0.1: repeat, explore, area work with protect
 - The cues rely on the game's interface. Run the `ui-dump` step of the test entry after a game update and compare: the act hints at the pointer are children of `HUD.transRight`, placed with `rightTextPos` and scaled by zoom and `Core.uiScale` in `AM_Adv.OnUpdateCursor`; the progress gauge is `UI.autoTurn`, which is switched off between acts, with its hint text in `gauge.textNow`; `AM_Adv.planLeft` and `planRight` hold the mining or harvesting task itself as the act of their one entry. The interface font has no middle dot, so `Indicator` and the log line replace it.
 - Area work with a held item fills in `ActionMode.Build` the way `HotItemHeld.TrySetAct` does before each `TaskBuild`.
 - The mod stores nothing in saves. Fruit regrowth changes the stage of a plant with the game's own `GrowSystem.SetStage`.
-- The folder, package id and assembly are `HamAuto`, and the BepInPlugin GUID is `ham.elin.auto`. Ham Auto is a working title. The title can change at any time. The package id and the GUID are fixed once the Workshop item exists.
+- The folder, package id and assembly are `HamAuto`, and the BepInPlugin GUID is `ham.elin.auto`. The display title is Ham Auto Explore & Work, which the user chose because it says what the mod does; the entry in the Esc menu is the title without Ham. Only the title changed from the working title Ham Auto: the folder, the package id, the assembly and the GUID stay, so the players' config file `ham.elin.auto.cfg` keeps its name. The package id and the GUID are fixed once the Workshop item exists.
 
 ## Text
 
@@ -77,6 +80,7 @@ pwsh scripts/Build.ps1 -Mod HamAuto
 pwsh scripts/qa/UiShots.ps1 -Script scripts/qa/scenarios/ham-auto.txt -ExtraMod HamAuto -OnlyRepoMods -Keep
 pwsh scripts/qa/UiShots.ps1 -Script scripts/qa/scenarios/ham-auto-area.txt -ExtraMod HamAuto -OnlyRepoMods -Keep
 pwsh scripts/qa/UiShots.ps1 -Script scripts/qa/scenarios/ham-auto-explore.txt -ExtraMod HamAuto -OnlyRepoMods -Keep
+pwsh scripts/qa/UiShots.ps1 -Script scripts/qa/scenarios/ham-auto-keys.txt -ExtraMod HamAuto -OnlyRepoMods -Keep
 ```
 
 The scenarios run on a copy of the newest save, whatever state its character is in. Start each with the `fit` and `scripted` steps, and build every site with the test entry. The window of the isolated player takes real input, so without `scripted` a key or click of the person at the machine stops a job mid-run. An explore scenario also starts with `tidy`, or the job picks up everything the save has lying around and stops overweight. `scripts/docs/qa.md` lists the steps.

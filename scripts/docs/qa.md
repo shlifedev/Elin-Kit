@@ -139,7 +139,7 @@ Ham Smart Crafting steps, each written as `call|HamSmartAbilities.Automation|Run
 
 The scenario needs a save with an owned base, because abilities do not work on the world map. Crafting and processing advance in this scenario without `capture|1`.
 
-Ham Improve Ability Window is tested with Ham Smart Crafting beside it, which supplies a mod ability for the source tag. Pass both names through `pwsh -Command`, so that the comma reaches the script as a list:
+Ham Ability Window+ is tested with Ham Smart Crafting beside it, which supplies a mod ability for the source tag. Pass both names through `pwsh -Command`, so that the comma reaches the script as a list:
 
 ```powershell
 pwsh scripts/Build.ps1 -Mod HamSmartAbilities
@@ -201,8 +201,11 @@ Ham Auto steps, each written as `call|HamAuto.Automation|Run|<step>`:
 | `have\|thingId`, `expect-have\|thingId\|minimum`, `expect-living\|charaId\|count` | Log how many the character carries, or fail unless it carries that many or that many of the creature are alive. |
 | `fog\|radius\|outer`, `unseen`, `away\|0·1`, `hurt\|percent` | Forget the map in a ring around the character and let exploring treat the map as one with fog; log the open tiles not seen; let exploring treat the player's land as away from home, where containers count; set health to a share of its maximum. |
 | `explore`, `explore-mode`, `pickup`, `stairs\|up` | Press the explore key, the mode key, the pickup key or a stairs key. |
-| `settings`, `keys`, `growth\|dx\|dz`, `hooks` | Open the settings menu, log the key guide, log the growth text of a tile, or fail when a Harmony hook did not apply. |
-| `system-menu` | Open the game's Esc menu and unfold Ham > AutoMod in it. Fails when the entry is missing. |
+| `keys`, `expect-keys\|text`, `growth\|dx\|dz`, `hooks` | Log the key guide or fail unless it contains the text, log the growth text of a tile, or fail when a Harmony hook did not apply. |
+| `system-menu` | Open the game's Esc menu and unfold Ham > Auto Explore & Work in it. Fails when the entry is missing. |
+| `menu-pop\|label`, `menu-click\|text` | After `system-menu`: unfold the submenu with this label, such as another Ham mod's, or press the entry whose label starts with the text, in any submenu. |
+| `expect-ui\|text` | Fail unless the line about the interface contains the text: `menu=open` or `closed`, `top=<type of the top window>` and `key-dialog=open` or `closed` for Ham Auto's own key dialog. |
+| `held\|LeftShift,LeftControl`, `held\|off`, `tap\|LeftShift` | Take modifier keys as held, or press and release a key in Ham Auto's key dialog. A test window gets letter keys from the `key` step and does not get the state of Shift, Ctrl and Alt. |
 | `stop`, `disarm` | Request a stop as a click or Esc does, or release the simulated hold key. |
 | `config\|name\|value` | Change a setting for the run by its key in the config file, such as `Explore.Fight`. The short names `range`, `stamina`, `protect` and `danger` also work. |
 | `state`, `expect\|text` | Log the job state (`running repeat`, `running area`, `running explore` or `idle last=<reason>`), or fail unless it contains the text. |
@@ -218,6 +221,9 @@ Run the scenarios with `-ExtraMod HamAuto -OnlyRepoMods`.
 | `ham-auto.txt` | One wall mined without the hold key, a site mined to the end with it, walls built by the player left standing, a stop request, the stop at low stamina and a row of plants harvested within a short range |
 | `ham-auto-area.txt` | The hooks and the key guide, a mining area with a protected row, the same area with protection off, an area without targets, plowing a rectangle, sowing until the seeds run out, harvesting an area by hand, the growth text and the settings menu |
 | `ham-auto-explore.txt` | Pickup off and on, a container, exploring a ring of fog, a fight, the stop for an enemy with fighting off, resting at low health, the stop at very low health, the stairs key without stairs and the mode key |
+| `ham-auto-keys.txt` | The settings in the Esc menu, the key dialog with its two buttons, a combination with Shift, Cancel keeping the key, a held key taking a modifier, and a plain key |
+| `ham-menu.txt` | The Ham submenu with every mod in it: run with `-ExtraMod HamAuto,HamSmartAbilities,HamImproveAbilityWindow -OnlyRepoMods`. The switches of Ham Smart Crafting, the ability window opened from the menu and its key changed in the key dialog, and Elin Kit opened from the menu. In some runs the test window gets none of the key messages of the `key` step, and every step after a key dialog fails; run it again |
+
 ## Run only the mods of this repository
 
 The isolated player loads every Workshop mod the installed game subscribes to, because Workshop packages come from the Steam folder. `UiShots.ps1 -OnlyRepoMods` switches them off: the player copy gets its own `loadorder.txt` that disables every Workshop package, and local packages other than the game's built-in ones are not linked. Elin Kit and the `-ExtraMod` mods still load. `-KeepMod <packageId>` keeps Workshop packages on, by default the Korean language mod. The installed game's `loadorder.txt` is not changed. Use this for a mod that other installed mods would interfere with, such as Ham Auto beside the Workshop automation mods.

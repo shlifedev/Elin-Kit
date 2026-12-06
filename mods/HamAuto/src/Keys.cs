@@ -1,43 +1,34 @@
 using BepInEx.Configuration;
+using HamShared;
 using UnityEngine;
 
 namespace HamAuto {
     // The mod's hotkeys. They are ignored while the player types, and while a window or a menu is open.
+    // A hotkey is a key alone or with Shift, Ctrl and Alt (shared/HamMenu/HamKeys.cs).
     internal static class Keys {
-        static bool Down(ConfigEntry<KeyCode> entry) {
-            return entry.Value != KeyCode.None && Input.GetKeyDown(entry.Value);
-        }
+        static bool Down(ConfigEntry<KeyboardShortcut> entry) { return HamKeys.Down(entry.Value); }
 
         internal static void Tick() {
-            if (EInput.isInputFieldActive) return;
+            if (HamKeyDialog.Busy || EInput.isInputFieldActive) return;
             var plugin = Plugin.Instance;
-            if (Down(plugin.SettingsKey) && EClass.ui.layers.Count == 0) { Settings.Open(); return; }
             if (EClass.ui.IsActive) return;
-            if (Down(plugin.ExploreKey)) {
-                if (Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift)) Explore.CycleMode();
-                else if (Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl)) Explore.TogglePickUp();
-                else Explore.Toggle();
-                return;
-            }
+            if (Down(plugin.ExploreKey)) { Explore.Toggle(); return; }
+            if (Down(plugin.ExploreModeKey)) { Explore.CycleMode(); return; }
+            if (Down(plugin.PickUpKey)) { Explore.TogglePickUp(); return; }
             if (Down(plugin.StairsDownKey)) { Explore.WalkToStairs(true); return; }
             if (Down(plugin.StairsUpKey)) { Explore.WalkToStairs(false); return; }
             if (plugin.ExamineCrop.Value && EInput.action == EAction.Examine && !EClass.ui.isPointerOverUI) Farming.Examine();
         }
 
         // The name of a key as the player reads it in the status line and the settings.
-        internal static string Name(KeyCode key) {
-            switch (key) {
-                case KeyCode.None: return "-";
-                case KeyCode.LeftShift: return "Shift";
-                case KeyCode.RightShift: return "RShift";
-                case KeyCode.LeftControl: return "Ctrl";
-                case KeyCode.RightControl: return "RCtrl";
-                case KeyCode.LeftAlt: return "Alt";
-                case KeyCode.RightAlt: return "RAlt";
-                case KeyCode.Comma: return ",";
-                case KeyCode.Period: return ".";
-            }
-            return key.ToString();
+        internal static string Name(KeyCode key) { return HamKeys.Name(key); }
+        internal static string Name(KeyboardShortcut shortcut) { return HamKeys.Name(shortcut); }
+
+        // Asks for a key for the setting with this name. oneKey: a key that is held, without combinations.
+        internal static void Ask(string name, bool oneKey, System.Action<KeyboardShortcut> onPick) {
+            string text = AutoText.T("'{0}'에 쓸 키를 누른다", name);
+            if (!oneKey) text += "\n" + AutoText.T("Shift, Ctrl, Alt와 함께 눌러도 된다");
+            HamKeyDialog.Show(text, AutoText.T("키 지우기"), oneKey, onPick);
         }
     }
 }

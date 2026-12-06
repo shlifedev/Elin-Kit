@@ -9,13 +9,14 @@ namespace HamAuto {
     // Entry point. Auto is the one scheduler: it runs at most one job (WorkJob, ExploreJob) and only
     // that job gives the character its next act. Keys reads the hotkeys, Area lets the player mark
     // tiles, Indicator tells the player what the mod is doing and Settings is the one place to change it.
-    [BepInPlugin(Id, "Ham Auto", BuildInfo.ModVersion)]
+    [BepInPlugin(Id, "Ham Auto Explore & Work", BuildInfo.ModVersion)]
     public sealed class Plugin : BaseUnityPlugin {
         internal const string Id = "ham.elin.auto";
         internal static Plugin Instance;
         internal static readonly List<string> HookFailures = new List<string>();
         internal ConfigEntry<RepeatTrigger> Trigger;
-        internal ConfigEntry<KeyCode> HoldKey, StopKey, ExploreKey, StairsDownKey, StairsUpKey, AreaKey, SettingsKey;
+        internal ConfigEntry<KeyCode> HoldKey, StopKey, AreaKey;
+        internal ConfigEntry<KeyboardShortcut> ExploreKey, ExploreModeKey, PickUpKey, StairsDownKey, StairsUpKey;
         internal ConfigEntry<int> Range, StopStaminaPercent, AreaMaxSide, ExploreRestHpPercent, ExploreRestManaPercent, ExploreStopHpPercent;
         internal ConfigEntry<bool> StopOnDanger, StopWhenOverweight, ProtectOwned, ShowStatus, SimilarTargets, FightBack, UnseenTargets;
         internal ConfigEntry<bool> ExplorePickUp, ExploreAtHome, ExploreFight, ExploreChests, ExploreTraps, ExploreShrines, ExploreGather, ExploreMine, ExploreEat, ExploreDescend;
@@ -37,9 +38,13 @@ namespace HamAuto {
             AreaKey = Config.Bind("Area", "AreaKey", KeyCode.LeftAlt, "Hold this key and left-click a tile to start marking an area. Move the pointer and left-click again to work on every target in it with the held tool or item.");
             AreaMaxSide = Config.Bind("Area", "MaxSide", 30, new ConfigDescription("The longest side of a marked area, in tiles.", new AcceptableValueRange<int>(2, 60)));
 
-            ExploreKey = Config.Bind("Explore", "Key", KeyCode.L, "Starts and stops exploring. With Shift it switches gathering and vein mining while exploring. With Ctrl it switches item pickup.");
-            StairsDownKey = Config.Bind("Explore", "StairsDownKey", KeyCode.Comma, "Walk to the stairs down that the character has seen.");
-            StairsUpKey = Config.Bind("Explore", "StairsUpKey", KeyCode.Period, "Walk to the stairs up that the character has seen.");
+            // These are a key alone or with Shift, Ctrl and Alt, written as "L + LeftShift". A key
+            // answers only while exactly its modifiers are held.
+            ExploreKey = Config.Bind("Explore", "Key", new KeyboardShortcut(KeyCode.L), "Starts and stops exploring.");
+            ExploreModeKey = Config.Bind("Explore", "ModeKey", new KeyboardShortcut(KeyCode.L, KeyCode.LeftShift), "Switches what exploring also does: nothing, gathering, vein mining, or both.");
+            PickUpKey = Config.Bind("Explore", "PickUpKey", new KeyboardShortcut(KeyCode.L, KeyCode.LeftControl), "Switches item pickup while exploring on or off.");
+            StairsDownKey = Config.Bind("Explore", "StairsDownKey", new KeyboardShortcut(KeyCode.Comma), "Walk to the stairs down that the character has seen.");
+            StairsUpKey = Config.Bind("Explore", "StairsUpKey", new KeyboardShortcut(KeyCode.Period), "Walk to the stairs up that the character has seen.");
             ExplorePickUp = Config.Bind("Explore", "PickUp", true, "Pick up items on the way. The game's own pickup filter applies, and items you dropped yourself are left alone.");
             ExploreAtHome = Config.Bind("Explore", "PickUpAtHome", true, "Also pick up loose items on your own land.");
             ExploreFight = Config.Bind("Explore", "Fight", true, "Fight hostile creatures in sight with the game's auto combat. Off: stop exploring when one comes into view.");
@@ -65,8 +70,18 @@ namespace HamAuto {
             ExamineCrop = Config.Bind("Farming", "ExamineCrop", true, "The game's examine key on a sown plant shows the seed it grew from.");
             RegrowFruitTrees = Config.Bind("Farming", "FertilizerRegrowsFruit", true, "Fertilizer on a fruit tree that was picked on a field lets it bear fruit again. This changes a rule of the game.");
 
-            SettingsKey = Config.Bind("General", "SettingsKey", KeyCode.F9, "Opens the settings menu. The same menu is in the game's Esc menu under Ham > AutoMod, so this key can be changed or cleared there under Keys.");
             ShowStatus = Config.Bind("General", "ShowStatus", true, "Show what the mod is doing: a cue beside the pointer while a repeat or an area is being aimed, with the targets marked on the map, and a line on the game's progress gauge while a job runs and when it stops.");
+            // The first builds had a key for the settings menu. Its line would stay in the config
+            // file as an unknown entry, and Elin Kit keeps its own key off every key it finds in
+            // other mods' config files. Binding the entry and removing it drops the line.
+            try {
+                var oldKey = new ConfigDefinition("General", "SettingsKey");
+                Config.Bind(oldKey, KeyCode.None);
+                Config.Remove(oldKey);
+                Config.Save();
+            } catch (System.Exception e) {
+                Logger.LogWarning("Old settings key not removed: " + e.Message);
+            }
             harmony = new Harmony(Id);
             Hook(typeof(AM_Adv), "SetPressedAction", typeof(Area), prefix: "BlockClick");
             Hook(typeof(TraitFertilizer), "OnSimulateHour", typeof(Farming), prefix: "Regrow");
@@ -112,6 +127,7 @@ namespace HamAuto {
         void Update() {
             if (faults >= 5) return;
             try {
+                HamShared.HamKeyDialog.Tick();
                 Auto.Tick();
                 Indicator.Tick();
             } catch (Exception e) {
@@ -119,7 +135,7 @@ namespace HamAuto {
                 faults++;
                 Auto.Abort();
                 Logger.LogWarning("Update failed (" + faults + "/5): " + e);
-                if (faults >= 5) Logger.LogWarning("Ham Auto is switched off until the game restarts.");
+                if (faults >= 5) Logger.LogWarning("Ham Auto Explore & Work is switched off until the game restarts.");
             }
         }
 

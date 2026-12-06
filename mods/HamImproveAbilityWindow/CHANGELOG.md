@@ -1,8 +1,11 @@
 # Changelog
 
-Player-facing changes to Ham Improve Ability Window, newest first, in one section per `<major>.<minor>` series. Add new entries to the top section. Each Steam Workshop release gets the next patch number, and the entries added since the previous release become its change note on the item's **Change Notes** tab. See [release notes](../../scripts/docs/release.md#release-notes) for the format.
+Player-facing changes to Ham Ability Window+, newest first, in one section per `<major>.<minor>` series. Add new entries to the top section. Each Steam Workshop release gets the next patch number, and the entries added since the previous release become its change note on the item's **Change Notes** tab. See [release notes](../../scripts/docs/release.md#release-notes) for the format.
 
 ## 1.0
+
+### Settings
+- The game's Esc menu has **Ham > Ability Window+**: open the window from there, or change its key. The key can be a combination such as **Shift+K**.
 
 ### Ability window
 - Press **K** to open a window in the middle of the screen with every spell and ability your character knows. Press **K** or **Esc** to close it.

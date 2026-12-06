@@ -141,10 +141,16 @@ public sealed class UiFixture : BaseUnityPlugin {
                     if(value!=p[2])throw new Exception("UI text: "+p[1]+" -> "+value+" (expected "+p[2]+")");
                     Report("LANG "+Lang.langCode+"  "+p[1]+" -> "+value);break;
                 }
+                // The Ham mods share one submenu of the system menu. open-ham-menu unfolds it, and
+                // click-kit-entry clicks Elin Kit inside it.
+                case "open-ham-menu":
                 case "click-kit-entry": {
                     var menu=EClass.ui.contextMenu.currentMenu;
-                    var row=menu?menu.GetComponentsInChildren<UIContextMenuItem>().SingleOrDefault(i=>i.textName.text=="Elin Kit"):null;
-                    if(!row)throw new Exception("Missing native Elin Kit system-menu entry");
+                    var ham=menu?menu.GetComponentsInChildren<UIContextMenuPopper>(true).FirstOrDefault(x=>x.id=="Ham" && ReferenceEquals(x.parent,menu) && x.menu):null;
+                    if(!ham)throw new Exception("Missing Ham submenu in the system menu");
+                    if(p[0]=="open-ham-menu"){ham.Pop();break;}
+                    var row=ham.menu.GetComponentsInChildren<UIContextMenuItem>(true).SingleOrDefault(i=>i.textName.text=="Elin Kit");
+                    if(!row)throw new Exception("Missing Elin Kit entry under Ham in the system menu");
                     row.button.onClick.Invoke();break;
                 }
                 case "input-settings": {
