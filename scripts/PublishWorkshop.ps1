@@ -1,26 +1,35 @@
 param(
     [Parameter(Mandatory)][string]$SteamCmd,
     [Parameter(Mandatory)][ValidatePattern('^[A-Za-z0-9][A-Za-z0-9_.@-]*$')][string]$Account,
-    [Parameter(Mandatory)][ValidatePattern('^[1-9][0-9]*$')][string]$ItemId,
-    [Parameter(Mandatory)][ValidatePattern('^[0-9a-fA-F]{40}$')][string]$Revision
+    [Parameter(Mandatory)][ValidatePattern('^[0-9a-fA-F]{40}$')][string]$Revision,
+    [ValidatePattern('^[A-Za-z][A-Za-z0-9]*$')][string]$Mod = 'HamElinKit',
+    # The version Pack.ps1 built. Defaults to the version of the mod's next release.
+    [ValidatePattern('^[0-9]+\.[0-9]+\.[0-9]+$')][string]$Version,
+    # Defaults to workshopItemId in mods/<Mod>/mod.json.
+    [ValidatePattern('^[1-9][0-9]*$')][string]$ItemId
 )
+# Uploads dist/<packageFolder>/ of a mod to its Steam Workshop item with the release's change note.
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot/Common.ps1"
+$config = Get-ModConfig $Mod
+if (!$Version) { $Version = Get-NextVersion $Mod }
+if (!$ItemId) { $ItemId = $config.WorkshopItemId }
+if (!$ItemId) { throw "mods/$Mod/mod.json has no workshopItemId. Create the Workshop item first and record its ID there." }
 $client = (Get-Item -LiteralPath $SteamCmd).FullName
-$folder = (Get-Item -LiteralPath "$PSScriptRoot/../dist/ElinDevTools").FullName.Replace('\', '/')
+$folder = (Get-Item -LiteralPath "$PSScriptRoot/../dist/$($config.PackageFolder)").FullName.Replace('\', '/')
 [uint64]$number = 0
 if (![uint64]::TryParse($ItemId, [ref]$number)) { throw 'Invalid Steam Workshop item ID.' }
 
 # Pack.ps1 creates this directory from scratch. Never publish a checkout or a local game installation.
-$expected = @('ElinDevTools.dll') + @(Get-WorkshopPackageFiles)
+$expected = @("$($config.Assembly).dll") + @($config.PackageFiles)
 $files = @(Get-ChildItem -LiteralPath $folder -Force)
 if ((Compare-Object $expected @($files.Name)) -or
     ($files | Where-Object { $_.PSIsContainer -or $_.Length -eq 0 -or $_.LinkType })) {
     throw 'Unexpected Workshop payload. Run scripts/Pack.ps1 before publishing.'
 }
 
-# The newest CHANGELOG.md section becomes the entry on the item's Change Notes tab.
-$notes = Get-ReleaseNotes
+# The CHANGELOG entries added since the previous release become the entry on the item's Change Notes tab.
+$notes = Get-ReleaseNotes -Mod $Mod -Version $Version
 $changeNote = $notes.BBCode + "`n`nBuild " + $Revision.Substring(0, 7)
 
 # Omitted Workshop fields retain their current values, including visibility and Elin's ID tag.
@@ -36,12 +45,29 @@ try {
 }
 "@ | Set-Content -LiteralPath $manifest -Encoding utf8NoBOM
 
+    # Steam appends to this log. Only the lines this upload adds count as its result.
+    $workshopLog = Join-Path (Split-Path $client) 'logs/workshop_log.txt'
+    $logStart = if (Test-Path -LiteralPath $workshopLog) { (Get-Item -LiteralPath $workshopLog).Length } else { 0 }
     Push-Location -LiteralPath (Split-Path $client)
     try {
         $output = & $client +@ShutdownOnFailedCommand 1 +@NoPromptForPassword 1 +login $Account +workshop_build_item $manifest +quit 2>&1 | Out-String
         $code = $LASTEXITCODE
     } finally { Pop-Location }
-    if ($code -ne 0 -or $output -match '(?im)^\s*ERROR!' -or $output -notmatch '(?im)^\s*Success\.(?:\s|$)') {
+    # A redirected SteamCMD on Windows can drop its last lines, among them "Success.". Steam's own
+    # log of this upload is the second witness: the content was uploaded and not reverted.
+    $said = $output -match '(?im)(?:^|\.\.\.)\s*Success\.(?:\s|$)'
+    $logged = $false
+    if (Test-Path -LiteralPath $workshopLog) {
+        $stream = [IO.File]::Open($workshopLog, 'Open', 'Read', 'ReadWrite')
+        try {
+            [void]$stream.Seek([Math]::Min($logStart, $stream.Length), 'Begin')
+            $added = [IO.StreamReader]::new($stream).ReadToEnd()
+        } finally { $stream.Dispose() }
+        $logged = $added -match 'Uploaded new content' -and $added -match 'Upload finished for workshop item' -and
+            $added -notmatch 'Reverting to previous content'
+        if ($logged -and !$said) { Write-Output 'SteamCMD printed no "Success." line; Steam''s workshop log confirms the upload.' }
+    }
+    if ($code -ne 0 -or $output -match '(?im)^\s*ERROR!' -or !($said -or $logged)) {
         # Steam's logs may contain account details and signed URLs. Report only known stage names.
         $progress = [regex]::Matches($output, 'Preparing update|Preparing content|Uploading content|Uploading preview image|Committing update').Value
         if ($progress) { Write-Output ("SteamCMD progress: " + (($progress | Select-Object -Unique) -join ', ')) }
@@ -59,7 +85,7 @@ try {
         $reason = [regex]::Match($output, '(?im)ERROR! Failed to update workshop item \(([A-Za-z0-9 _-]+)\)').Groups[1].Value
         throw "SteamCMD did not confirm the Workshop update (exit $code). $reason"
     }
-    Write-Output "Updated Workshop item $ItemId to $Revision with the $($notes.Version) change note."
+    Write-Output "Updated Workshop item $ItemId ($($config.Name) $Version) to $Revision."
 } finally {
     if (Test-Path -LiteralPath $manifest) { Remove-Item -LiteralPath $manifest -Force }
 }

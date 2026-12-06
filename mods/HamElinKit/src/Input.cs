@@ -1,0 +1,234 @@
+using System;
+using System.IO;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text.RegularExpressions;
+using BepInEx.Configuration;
+using HarmonyLib;
+using UnityEngine;
+using UnityEngine.EventSystems;
+
+namespace ElinDevTools {
+    // Input ownership. The editor takes everything while the pointer is over a dock, a popup or
+    // a focused text field; over the game view it takes only the left and right mouse buttons
+    // (unless the pass-through tool is active), so keyboard movement and camera control keep working.
+    public sealed partial class Lab {
+        Harmony harmony;
+        ConfigEntry<KeyCode> preferredKey;
+        ConfigEntry<bool> explicitKey;
+        KeyCode menuKey;
+        Dialog bindingDialog;
+        readonly HashSet<KeyCode> externalKeys=new HashSet<KeyCode>();
+        IMECompositionMode savedIme;
+        bool inputHeld, keyInitialized, capFull, capMouse;
+        int nextMenuCheck;
+        static readonly KeyCode[] keyOrder={KeyCode.F9,KeyCode.F10,KeyCode.F8,KeyCode.F5,KeyCode.F4,KeyCode.F3,KeyCode.F2,KeyCode.F1,KeyCode.F6,KeyCode.F7,KeyCode.F11,KeyCode.F12,KeyCode.BackQuote};
+        internal static bool Capturing => Instance && (Instance.capFull || Time.frameCount <= Instance.swallowThrough);
+        internal static bool MouseOwned => Instance && (Instance.capFull || Instance.capMouse || Time.frameCount <= Instance.swallowThrough);
+        void InitInput() {
+            preferredKey=Config.Bind("Input","Toggle",KeyCode.F9,"Set in Elin's Settings > Input > Elin Kit. None disables the shortcut.");
+            explicitKey=Config.Bind("Input","FixedToggle",false,"Keep a shortcut chosen in game. A conflicting key can be changed from the Esc menu.");
+            ReadExternalKeys();
+            harmony=new Harmony("local.elin.devtools");
+            // Every target here is listed in mods/HamElinKit/touchpoints.json. A game update may rename one;
+            // the tool must still load, so a failed hook is recorded instead of thrown.
+            PatchInput(typeof(ActionMode),"UpdateInput",nameof(AllowActionInput),null);
+            PatchInput(typeof(UI),"UpdateInput",nameof(AllowInput),null);
+            PatchInput(typeof(BaseTileSelector),"OnUpdate",nameof(AllowInput),null);
+            PatchInput(typeof(CoreDebug),"UpdateAlways",nameof(AllowInput),null);
+            PatchInput(typeof(WidgetCodex),"Update",nameof(AllowInput),null);
+            PatchInput(typeof(StandaloneInputModule),"Process",nameof(AllowPointer),null);
+            PatchInput(typeof(EInput),"Update",null,nameof(ConsumeInput));
+            PatchInput(typeof(UIContextMenuManager),"Create",null,nameof(AddSystemMenuEntry));
+            PatchInput(typeof(ContentConfigInput),"OnInstantiate",null,nameof(AddInputSetting));
+            foreach(string problem in patchProblems)Logger.LogWarning("입력 연결 실패  "+problem);
+        }
+        static void AddSystemMenuEntry(string menuName,UIContextMenu __result) {
+            if(menuName=="ContextSystem" && __result && Instance)
+                __result.AddButton("Elin Kit",()=>Instance.SetVisible(true));
+        }
+        static void AddInputSetting(ContentConfigInput __instance) {
+            var list=__instance.listMenu;
+            if(!Instance || !(list.callbacks is UIList.Callback<EInput.KeyMap,ItemKeymap> callbacks))return;
+            var entry=new EInput.KeyMap();
+            var drawGameRow=callbacks.onInstantiate;
+            callbacks.onList+=mode=>list.Add(entry);
+            callbacks.onInstantiate=(key,row)=>{
+                if(key!=entry){drawGameRow(key,row);return;}
+                row.text.text="Elin Kit";
+                row.buttonKey.mainText.text=Instance.menuKey==KeyCode.None?KitText.Display("없음"):Instance.menuKey.ToString();
+                row.buttonKey.SetOnClick(()=>Instance.PickBinding(()=>{if(list)list.List();}));
+            };
+            list.List();
+        }
+        void PickBinding(Action refresh=null) {
+            if(bindingDialog)return;
+            bool reopen=visible;
+            if(reopen)SetVisible(false);
+            var pick=new EInput.KeyMap{action=EAction.None,key=menuKey};
+            var original=pick.key;
+            bindingDialog=Dialog.Keymap(pick);
+            bindingDialog.textDetail.SetText("Elin Kit — "+KitText.Display("사용할 키를 누르세요. Esc로 취소합니다."));
+            bindingDialog.SetOnKill(()=>{
+                bindingDialog=null;
+                bool conflict=pick.key!=original && pick.key!=KeyCode.None && !KeyFree(pick.key);
+                if(pick.key!=original && !conflict){preferredKey.Value=pick.key;explicitKey.Value=true;RefreshMenuKey();}
+                swallowThrough=Time.frameCount+1;
+                if(reopen)SetVisible(true);
+                refresh?.Invoke();
+                if(conflict){
+                    if(reopen)OpenDialog("단축키 선택","사용 중인 키입니다. 다른 키를 선택하세요.",new MenuItem(null,"확인",null));
+                    else Dialog.Ok(KitText.Display("사용 중인 키입니다. 다른 키를 선택하세요."));
+                }
+            });
+        }
+        readonly List<string> patchProblems=new List<string>();
+        int patchCount;
+        void PatchInput(Type type,string name,string prefix,string postfix) {
+            try {
+                var target=AccessTools.Method(type,name);
+                if(target==null){patchProblems.Add(type.Name+"."+name+" 메서드가 없습니다");return;}
+                harmony.Patch(target,prefix==null?null:new HarmonyMethod(typeof(Lab),prefix),postfix==null?null:new HarmonyMethod(typeof(Lab),postfix));
+                patchCount++;
+            } catch(Exception ex) { patchProblems.Add(type.Name+"."+name+" · "+ex.GetBaseException().Message); }
+        }
+        static bool AllowInput() => !Capturing;
+        static bool AllowPointer() => !MouseOwned;
+        static bool AllowActionInput(ActionMode __instance) {
+            if(!Capturing)return true;
+            // Adventure mode advances queued AI and establishes waitingInput in the same method as input.
+            // Let that method tick only between physical events, after EInput has consumed pending input.
+            if(__instance is AM_Adv adv && Instance.WorldReady && !Input.anyKey && Input.mouseScrollDelta==Vector2.zero
+                && !EClass.ui.IsPauseGame && !Game.IsWaiting && EClass.pc.currentZone==EClass._zone
+                && (!EClass.player.waitingInput || !EClass.pc.HasNoGoal || EClass.player.willEndTurn)) {
+                adv.OnUpdateInput();
+            }
+            return false;
+        }
+        static void ConsumeInput() {
+            if(Capturing) EInput.Consume(true,2);
+            else if(Instance && Instance.capMouse) { EInput.leftMouse.Consume(); EInput.rightMouse.Consume(); }
+        }
+        void ReadExternalKeys() {
+            externalKeys.Clear(); externalKeys.Add(KeyCode.F12);
+            try {
+                foreach(string file in Directory.GetFiles(BepInEx.Paths.ConfigPath,"*.cfg",SearchOption.AllDirectories)) {
+                    if(string.Equals(Path.GetFileName(file),"local.elin.devtools.cfg",StringComparison.OrdinalIgnoreCase)) continue;
+                    bool keySetting=false;
+                    foreach(string line in File.ReadLines(file)) {
+                        if(line.StartsWith("# Setting type:",StringComparison.Ordinal)){
+                            keySetting=line.EndsWith("KeyCode",StringComparison.Ordinal)||line.EndsWith("KeyboardShortcut",StringComparison.Ordinal);
+                            continue;
+                        }
+                        if(line.TrimStart().StartsWith("#") || !line.Contains("=")) continue;
+                        var value=line.Substring(line.IndexOf('=')+1).Trim();
+                        if(keySetting && value.Length>0 && char.IsLetter(value[0]) && Enum.TryParse(value,true,out KeyCode bound))
+                            externalKeys.Add(bound);
+                        keySetting=false;
+                        var match=Regex.Match(line.Substring(line.IndexOf('=')+1),@"^\s*(F(?:1[0-2]|[1-9])|BackQuote)\s*$",RegexOptions.IgnoreCase);
+                        if(match.Success && Enum.TryParse(match.Groups[1].Value,true,out KeyCode code)) externalKeys.Add(code);
+                    }
+                }
+                var steam=Path.GetFullPath(Path.Combine(Application.dataPath,"../../../..","userdata"));
+                if(Directory.Exists(steam)) foreach(var user in Directory.GetDirectories(steam)) {
+                    var file=Path.Combine(user,"config","localconfig.vdf");
+                    if(!File.Exists(file)) continue;
+                    foreach(string line in File.ReadLines(file)) {
+                        var m=Regex.Match(line,"(?i)\"ScreenshotHotkey\"\\s+\"(\\d+)\"");
+                        if(m.Success && int.TryParse(m.Groups[1].Value,out int vk) && vk>=112 && vk<=126)
+                            externalKeys.Add((KeyCode)((int)KeyCode.F1+vk-112));
+                    }
+                }
+                var path=Path.Combine(BepInEx.Paths.GameRootPath,"Package","ElinDevTools","reserved-keys.txt");
+                if(File.Exists(path)) foreach(string key in File.ReadAllLines(path))
+                    if(Enum.TryParse(key.Trim(),out KeyCode code)) externalKeys.Add(code);
+            } catch(Exception ex) { Logger.LogWarning(ex.Message); }
+        }
+        bool KeyFree(KeyCode key) {
+            bool functionKey=key>=KeyCode.F1 && key<=KeyCode.F12;
+            if(key<=KeyCode.None || key>=KeyCode.Mouse0 || key==KeyCode.Escape || key==KeyCode.Delete ||
+                key==KeyCode.Return || key==KeyCode.KeypadEnter || key==KeyCode.Tab || key==KeyCode.Backspace ||
+                key==KeyCode.PageUp || key==KeyCode.PageDown || (key>=KeyCode.UpArrow && key<=KeyCode.RightArrow) ||
+                (key>=KeyCode.Keypad1 && key<=KeyCode.Keypad9) || (key>=KeyCode.Alpha1 && key<=KeyCode.Alpha9) ||
+                (key>=KeyCode.Numlock&&key<=KeyCode.Break) || externalKeys.Contains(key))return false;
+            if(EInput.keys!=null && EInput.keys.List().Any(binding=>binding.key==key)) return false;
+            if(functionKey && EClass.core?.debug!=null && EClass.debug.enable && EClass.debug.debugInput && key<=KeyCode.F11) return false;
+            if(functionKey && key<=KeyCode.F8 && WorldReady && WidgetHotbar.HotbarExtra && WidgetHotbar.HotbarExtra.hotbar!=null) {
+                var h=WidgetHotbar.HotbarExtra.hotbar;
+                if(h.pages.Any(p=>p.GetItem((int)key-(int)KeyCode.F1)!=null)) return false;
+            }
+            return true;
+        }
+        void RefreshMenuKey() {
+            var next=preferredKey.Value;
+            if(next!=KeyCode.None && !KeyFree(next))next=explicitKey.Value?KeyCode.None:keyOrder.FirstOrDefault(KeyFree);
+            if(next!=menuKey || !keyInitialized) {
+                menuKey=next; keyInitialized=true;
+                Logger.LogInfo("실제 단축키  "+menuKey);
+            }
+        }
+        // Korean composition is only wanted while one of the editor's text fields has focus.
+        void HoldIme(bool typing) {
+            if(typing) {
+                if(!inputHeld) { savedIme=Input.imeCompositionMode; inputHeld=true; }
+                Input.imeCompositionMode=IMECompositionMode.On;
+            } else ReleaseInput();
+        }
+        void ReleaseInput() {
+            if(inputHeld) { Input.imeCompositionMode=savedIme; inputHeld=false; }
+        }
+        void TickInput() {
+            if(Time.frameCount>=nextMenuCheck) {
+                nextMenuCheck=Time.frameCount+60; RefreshMenuKey();
+                var top=EClass.ui.GetTopLayer();
+                menuAccessible=top is LayerTitle || top is LayerPauseMenu || top is LayerConfig;
+            }
+            bool typing=visible && guiKeyboard!=0;
+            if(bindingDialog){
+                if(Input.GetKeyDown(KeyCode.Escape))bindingDialog.Close();
+                return;
+            }
+            bool assigning=EClass.ui.GetTopLayer() is Dialog activeDialog && activeDialog.keymap!=null;
+            bool modifier=Input.GetKey(KeyCode.LeftAlt) || Input.GetKey(KeyCode.RightAlt) || Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl) || Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
+            if(!assigning && !typing && !EInput.isInputFieldActive && Time.frameCount>swallowThrough && menuKey!=KeyCode.None && Input.GetKeyDown(menuKey) && string.IsNullOrEmpty(Input.compositionString) && !modifier) {
+                if(visible || (!EInput.isInputFieldActive && KeyFree(menuKey))) SetVisible(!visible);
+            } else if(visible && Input.GetKeyDown(KeyCode.Escape) && string.IsNullOrEmpty(Input.compositionString)) {
+                // Esc unwinds editor state first and only reaches the game when nothing was left to cancel.
+                bool handled=true;
+                if(dialog!=null) dialog=null;
+                else if(popup!=null) ClosePopup();
+                else if(dockDrag!=null) CancelDockDrag();
+                else if(dragAsset!=null) dragAsset=null;
+                else if(typing) GUIUtility.keyboardControl=0;
+                else if(tool==Tool.Place || tool==Tool.Paint || tool==Tool.Erase || tool==Tool.Terrain) tool=Tool.Select;
+                else handled=false;
+                if(handled) { swallowThrough=Time.frameCount+1; guiKeyboard=0; typing=false; }
+            }
+            if(!visible) { capFull=capMouse=gameUi=false; if(inputHeld) ReleaseInput(); return; }
+            var m=GuiMouse();
+            bool pointerBusy=dockDrag!=null || guiHot!=0 || dragAsset!=null || sceneDown;
+            capFull=forceCapture || typing || PopupOpen || OverUi(m) || (pointerBusy && !sceneDown);
+            // Clicks aimed at one of the game's own windows (bag, hotbar, dialogs) belong to the game.
+            gameUi=!capFull && !sceneDown && viewRect.Contains(m) && GameUiUnder();
+            capMouse=!capFull && !gameUi && tool!=Tool.Play && (viewRect.Contains(m) || sceneDown);
+            HoldIme(typing);
+        }
+        bool gameUi;
+        // Set only by the QA harness: behaves as if the pointer rested on a dock, so an unfocused
+        // test window still takes the full-capture path that keeps queued AI turns advancing.
+        bool forceCapture;
+        PointerEventData rayData;
+        readonly List<RaycastResult> rayHits=new List<RaycastResult>();
+        bool GameUiUnder() {
+            var system=EventSystem.current;
+            if(!system)return false;
+            try {
+                if(rayData==null)rayData=new PointerEventData(system);
+                rayData.position=Input.mousePosition;
+                rayHits.Clear();
+                system.RaycastAll(rayData,rayHits);
+                return rayHits.Count>0 && rayHits[0].gameObject && rayHits[0].gameObject.layer==5;
+            } catch(Exception) { return false; }
+        }
+    }
+}

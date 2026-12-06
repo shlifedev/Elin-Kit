@@ -1,0 +1,11 @@
+{
+  "name": "Elin Kit",
+  "version": "2.1",
+  "assembly": "ElinDevTools",
+  "namespace": "ElinDevTools",
+  "resourcePrefix": "ElinKit",
+  "packageFolder": "ElinDevTools",
+  "packageFiles": ["package.xml", "preview.jpg", "USAGE.md", "flag-icons-LICENSE.txt"],
+  "workshopItemId": "3850632655",
+  "shared": []
+}

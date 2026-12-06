@@ -4,7 +4,7 @@
 # this PC's game location override
 elin.local.json
 # local key reservations
-/package/reserved-keys.txt
+/mods/*/package/reserved-keys.txt
 # local scratch work
 /work/
 # editor and OS noise

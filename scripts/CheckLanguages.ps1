@@ -1,9 +1,16 @@
+param([string]$Mod = 'HamElinKit')
 # Korean literals are also used by old scenario files. Verify their translations at build time.
+# Mods without src/i18n/EN.json have no translation catalog and are skipped.
 $ErrorActionPreference = 'Stop'
-$repo = Split-Path $PSScriptRoot
+. "$PSScriptRoot/Common.ps1"
+$config = Get-ModConfig $Mod
+$i18n = Join-Path $config.Root 'src/i18n'
+if (!(Test-Path -LiteralPath (Join-Path $i18n 'EN.json'))) { Write-Output "$($config.Name) · no translation catalog"; return }
 Add-Type -Path (Join-Path $PSHOME 'Microsoft.CodeAnalysis.CSharp.dll')
+$sources = @(Get-ChildItem -LiteralPath (Join-Path $config.Root 'src') -Filter *.cs -File -Recurse)
+foreach ($folder in $config.Shared) { $sources += @(Get-ChildItem -LiteralPath (Join-Path (Get-RepoRoot) "shared/$folder") -Filter *.cs -File -Recurse) }
 $keys = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
-foreach ($file in Get-ChildItem "$repo/src/*.cs") {
+foreach ($file in $sources) {
     $tree = [Microsoft.CodeAnalysis.CSharp.CSharpSyntaxTree]::ParseText([IO.File]::ReadAllText($file.FullName))
     foreach ($token in $tree.GetRoot().DescendantTokens()) {
         if ($token.RawKind -eq [int][Microsoft.CodeAnalysis.CSharp.SyntaxKind]::StringLiteralToken -and $token.ValueText -match '[가-힣]') {
@@ -11,10 +18,12 @@ foreach ($file in Get-ChildItem "$repo/src/*.cs") {
         }
     }
 }
-$english = Get-Content -Raw -LiteralPath "$repo/src/i18n/EN.json" | ConvertFrom-Json -AsHashtable
+$english = Get-Content -Raw -LiteralPath (Join-Path $i18n 'EN.json') | ConvertFrom-Json -AsHashtable
 foreach ($key in $keys) { if (!$english.ContainsKey($key)) { throw "Missing EN translation: $key" } }
-foreach ($code in 'EN','JP','CN','ZHTW','DE','ES','FR','PTBR','RU','TR','VN') {
-    $table = Get-Content -Raw -LiteralPath "$repo/src/i18n/$code.json" | ConvertFrom-Json -AsHashtable
+$catalogs = @(Get-ChildItem -LiteralPath $i18n -Filter *.json -File)
+foreach ($catalog in $catalogs) {
+    $code = $catalog.BaseName
+    $table = Get-Content -Raw -LiteralPath $catalog.FullName | ConvertFrom-Json -AsHashtable
     if ($table.Count -ne $english.Count) { throw "Wrong catalog size: $code" }
     foreach ($key in $english.Keys) {
         $target = $table[$key]
@@ -26,4 +35,5 @@ foreach ($code in 'EN','JP','CN','ZHTW','DE','ES','FR','PTBR','RU','TR','VN') {
         }
     }
 }
-Write-Output "Elin Kit · 12 locales · $($english.Count) catalog entries"
+# Korean is the source language and has no catalog file.
+Write-Output "$($config.Name) · $($catalogs.Count + 1) locales · $($english.Count) catalog entries"
