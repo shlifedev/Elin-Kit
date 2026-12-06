@@ -7,7 +7,7 @@ using UnityEngine;
 namespace ElinDevTools {
     // Tools that act on the map while the editor is open, and the commands behind them.
     public sealed partial class Lab {
-        enum Tool { Play, Select, Place, Paint, Erase }
+        enum Tool { Play, Select, Place, Paint, Erase, Terrain }
         Tool tool=Tool.Select;
         Point hoverPoint,lastPaint,clickPoint;
         List<Card> clickStack;
@@ -39,7 +39,7 @@ namespace ElinDevTools {
         }
 
         void SceneTick() {
-            if(!visible||!WorldReady){hoverPoint=null;return;}
+            if(!visible||!WorldReady){hoverPoint=null;heightStroke=null;return;}
             if(sel.Kind==SelKind.Card&&sel.Card!=null&&!sel.Card.isDestroyed&&sel.Card.ExistsOnMap) {
                 if(pickedPoint==null||!pickedPoint.Equals(sel.Card.pos))pickedPoint=sel.Card.pos.Copy();
                 pickedCard=sel.Card;
@@ -47,6 +47,7 @@ namespace ElinDevTools {
             var m=GuiMouse();
             bool inView=!OverUi(m)&&viewRect.Contains(m)&&!gameUi;
             hoverPoint=inView&&Scene.HitPoint.IsValid?Scene.HitPoint:null;
+            HeightTick();
             if(guideBroken)return;
             try {
                 var screen=EClass.screen;
@@ -54,7 +55,10 @@ namespace ElinDevTools {
                 var pass=screen.guide.passGuideFloor;
                 Point marked=sel.Kind==SelKind.Tile?sel.Tile:sel.Kind==SelKind.Card&&sel.Card.ExistsOnMap?sel.Card.pos:null;
                 if(marked!=null&&marked.IsValid)pass.Add(marked,7f,0f);
-                if(hoverPoint!=null&&tool!=Tool.Play&&(marked==null||!marked.Equals(hoverPoint)))
+                if(tool==Tool.Terrain) {
+                    var center=HeightBrushCenter();
+                    if(center!=null&&!EClass._zone.IsRegion)EClass._map.ForeachSphere(center.x,center.z,HeightRadius(),p=>pass.Add(p,(float)(int)HitResult.Valid,0f));
+                } else if(hoverPoint!=null&&tool!=Tool.Play&&(marked==null||!marked.Equals(hoverPoint)))
                     pass.Add(hoverPoint,tool==Tool.Erase?(float)(int)HitResult.Invalid:tool==Tool.Select?(float)(int)HitResult.Default:(float)(int)HitResult.Valid,0f);
             } catch(Exception ex) { guideBroken=true;Logger.LogWarning("칸 강조 표시를 끕니다. "+ex.Message); }
         }
@@ -70,6 +74,7 @@ namespace ElinDevTools {
                 var chara=p.Charas!=null&&p.Charas.Count>0?p.Charas[0]:null;
                 if(chara!=null)text+="  ▸ "+chara.Name;
                 else if(p.Things!=null&&p.Things.Count>0)text+="  ▸ "+p.Things[p.Things.Count-1].Name+(p.Things.Count>1?" 외 "+(p.Things.Count-1):"");
+                if(tool==Tool.Terrain)text+="  · 지형 높이 "+p.cell.height;
                 return text;
             } catch(Exception) { return null; }
         }
@@ -108,6 +113,7 @@ namespace ElinDevTools {
                 SceneAct(p.Copy());
             } else if(e.type==EventType.MouseDrag&&sceneDown&&e.button==0) {
                 e.Use();
+                if(tool==Tool.Terrain){DragHeightStroke();return;}
                 if(!inView||(tool!=Tool.Paint&&tool!=Tool.Erase)||!Scene.HitPoint.IsValid||PopupOpen){lastPaint=null;return;}
                 DragPaint(Scene.HitPoint.Copy());
             }
@@ -133,6 +139,7 @@ namespace ElinDevTools {
                 case Tool.Place: if(brush==null)tool=Tool.Select;else DropAsset(brush,p);break;
                 case Tool.Paint: lastPaint=p;if(brush==null)tool=Tool.Select;else PaintTile(brush,p);break;
                 case Tool.Erase: lastPaint=p;EraseTile(p);break;
+                case Tool.Terrain: StartHeightStroke(p);break;
             }
         }
         // Repeated clicks on one tile walk through everything stacked there, ending on the tile itself.

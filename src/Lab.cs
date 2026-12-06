@@ -88,7 +88,7 @@ namespace ElinDevTools {
             Instance=this; Directory.CreateDirectory(DataDir);
             ReadPreferences();
             Page("작업 공간","overview","시작","자주 쓰는 기능과 조작법입니다.",DrawOverview);
-            RegisterSandbox(); RegisterContent(); RegisterActivities(); RegisterWorld(); RegisterArea(); RegisterRender();
+            RegisterSandbox(); RegisterContent(); RegisterActivities(); RegisterWorld(); RegisterArea(); RegisterHeight(); RegisterRender();
             RegisterDiagnostics(); RegisterScenarios(); RegisterEditorCommands(); RegisterCheats();
             AttachQuickPanels(); DecoratePages();
             InitInput(); Application.logMessageReceived+=OnLog;

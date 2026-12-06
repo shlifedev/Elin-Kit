@@ -7,7 +7,7 @@ Run QA on Windows with PowerShell 7, the .NET SDK and Steam running. The harness
 | Command | Coverage | When |
 |---|---|---|
 | `scripts/ApiCheck.ps1` | Game references and named integration points in the installed game (2,398 references and 35 named targets in the original baseline) | Every build and after a game update |
-| `scripts/qa/Verify.ps1` | Original-save write blocking, unsaved progress in a clone, spawning, placement, save/reload, character damage, render capture, flooring, travel, checkpoint restore and scenarios | Command or sandbox changes and game updates |
+| `scripts/qa/Verify.ps1` | Original-save write blocking, unsaved progress in a clone, spawning, placement, save/reload, character damage, render capture, flooring, terrain height, travel, checkpoint restore and scenarios | Command or sandbox changes and game updates |
 | `scripts/qa/Verify.ps1 -Suite interface` | Open every page, enumerate every catalog, learn a spell and craft a workbench | Page or catalog registration changes |
 | `scripts/qa/UiShots.ps1 -Script <file>` | Screenshots, synthetic clicks and diagnostics | UI changes and game updates |
 
@@ -54,6 +54,7 @@ The verbs call the same handlers as the UI. For example, `act` calls `SceneAct` 
 | `quick-panels.txt` | Weather and travel buttons, NPC Inspector |
 | `input.txt` | Drag three dock boundaries and open the asset context menu |
 | `languages.txt` | Open from the system menu, switch four game languages, load additional translations, bind/clear/cancel a shortcut and open with the new key |
+| `terrain-height.txt` | Terrain height tool, options page and palette chip, raising and flattening near the player, English labels |
 | `docking.txt` | Column bounds, divider dragging, width persistence, split orientation, docking into an empty second column, 100% and 125% scale and bottom map tools |
 | `cheats.txt` | Cheats dock, every tile on the flat map, wall placement/fast drag/erase alignment, hostile versus friendly characters, save/reload and return to the entry tile |
 

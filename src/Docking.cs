@@ -159,11 +159,12 @@ namespace ElinDevTools {
             float pw=PaletteBaseWidth()+(cw>0?cw+S(5):0);
             paletteRect=new Rect(Mathf.Round(viewRect.center.x-pw/2),viewRect.yMax-S(38),pw,S(30));
         }
-        float PaletteBaseWidth()=>S(8)+5*(S(hasIcons?28:42)+S(2))+S(5)+(WorldReady?2*S(28):0);
+        float PaletteBaseWidth()=>S(8)+6*(S(hasIcons?28:42)+S(2))+S(5)+(WorldReady?2*S(28):0);
         float PaletteChipWidth() {
-            if(brush==null)return 0;
+            string name=tool==Tool.Terrain?HeightSummary():brush?.Name;
+            if(name==null)return 0;
             float room=viewRect.width-PaletteBaseWidth()-S(17);
-            return room<S(70)?0:Mathf.Min(S(170),TextWidth(brush.Name,sLabel)+S(46),room);
+            return room<S(70)?0:Mathf.Min(S(170),TextWidth(name,sLabel)+S(46),room);
         }
         bool OverDivider(Vector2 m)=>sideDivider.Contains(m)||innerDivider.Contains(m)||bottomDivider.Contains(m);
         void DrawSplitters() {

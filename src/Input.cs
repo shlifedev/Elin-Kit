@@ -200,7 +200,7 @@ namespace ElinDevTools {
                 else if(dockDrag!=null) CancelDockDrag();
                 else if(dragAsset!=null) dragAsset=null;
                 else if(typing) GUIUtility.keyboardControl=0;
-                else if(tool==Tool.Place || tool==Tool.Paint || tool==Tool.Erase) tool=Tool.Select;
+                else if(tool==Tool.Place || tool==Tool.Paint || tool==Tool.Erase || tool==Tool.Terrain) tool=Tool.Select;
                 else handled=false;
                 if(handled) { swallowThrough=Time.frameCount+1; guiKeyboard=0; typing=false; }
             }

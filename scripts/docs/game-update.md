@@ -52,6 +52,7 @@ Calls such as `ThingGen.Create`, `Chara.SetLv` and `EClass._map.SetFloor` fail t
 | `torch`, `log`, `workbench` and the character `putty` exist | Example scenarios and `scripts/qa/` | Fixtures can fail independently of mod behavior |
 | Material colors use six bits per channel, with 104025 as the untinted value | `UiIcons.cs`, `TintOf` | Incorrect item tint |
 | Selection uses `passGuideFloor` tile 7. Hover uses `HitResult`. | `SceneTools.cs`, `SceneTick` | Wrong or missing tile highlight |
+| The height brush repeats `AM_Terrain.OnProcessTiles`: a `ForeachSphere` brush, one step per 0.1 s, Shift for single steps and `GameSetting.maxGenHeight` as the ceiling | `TerrainHeight.cs`, `ShapeHeight` | The height tool no longer matches build mode |
 
 ### D. Resources and shader properties
 

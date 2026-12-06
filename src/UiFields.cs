@@ -279,7 +279,7 @@ namespace ElinDevTools {
 
         // ── typed command arguments ──
         static readonly Regex rangePattern=new Regex(@"(-?\d+(?:\.\d+)?)\s*[~∼-]\s*(-?\d+(?:\.\d+)?)",RegexOptions.Compiled);
-        static readonly HashSet<string> segmentedSources=new HashSet<string>{"ct.bless","ct.hostility","world.access"};
+        static readonly HashSet<string> segmentedSources=new HashSet<string>{"ct.bless","ct.hostility","world.access","world.heightModes"};
         void Resolve(Arg a) {
             if(a.Resolved)return;
             a.Resolved=true;
