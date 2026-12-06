@@ -1,0 +1,8 @@
+{
+  "title": "Ham Ability",
+  "subtitle": "Window+",
+  "capture": "capture.png",
+  "crop": {"x": 640, "y": -135, "width": 1280},
+  "veil": false,
+  "chips": ["All abilities", "Search", "Hot bar", "Mod tags"]
+}

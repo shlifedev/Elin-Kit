@@ -32,7 +32,17 @@ if ((Compare-Object $expected @($files.Name)) -or
 $notes = Get-ReleaseNotes -Mod $Mod -Version $Version
 $changeNote = $notes.BBCode + "`n`nBuild " + $Revision.Substring(0, 7)
 
-# Omitted Workshop fields retain their current values, including visibility and Elin's ID tag.
+# A shipped preview.jpg becomes the item's thumbnail, so the listing shows the picture of the release.
+# Steam refuses a preview of 1 MB or more.
+$previewLine = ''
+$preview = $files | Where-Object Name -eq 'preview.jpg'
+if ($preview) {
+    if ($preview.Length -ge 1MB) { throw "preview.jpg is $($preview.Length) bytes. Steam takes a thumbnail under 1 MB." }
+    $previewLine = "`n    `"previewfile`"     `"$($preview.FullName.Replace('\', '/'))`""
+}
+
+# Omitted Workshop fields retain their current values, including the title, description, visibility and
+# Elin's ID tag.
 $manifest = Join-Path ([IO.Path]::GetTempPath()) ("elin-workshop-" + [guid]::NewGuid().ToString('N') + '.vdf')
 try {
     @"
@@ -40,7 +50,7 @@ try {
 {
     "appid"           "2135150"
     "publishedfileid" "$ItemId"
-    "contentfolder"   "$folder"
+    "contentfolder"   "$folder"$previewLine
     "changenote"      "$changeNote"
 }
 "@ | Set-Content -LiteralPath $manifest -Encoding utf8NoBOM

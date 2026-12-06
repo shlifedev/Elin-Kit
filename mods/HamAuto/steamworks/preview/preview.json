@@ -1,0 +1,8 @@
+{
+  "title": "Ham Auto",
+  "subtitle": "Explore & Work",
+  "capture": "capture.png",
+  "crop": {"x": 690, "y": 365, "width": 717},
+  "veil": false,
+  "chips": ["Explore", "Repeat", "Area work", "Farming help"]
+}

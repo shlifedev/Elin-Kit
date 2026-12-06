@@ -17,6 +17,7 @@ This repository holds HolyHamster's mods for Elin, one folder per mod. These ins
 | `scripts/docs/ui-guidelines.md` | Elin Kit UI conventions and widgets |
 | `scripts/docs/qa.md` | Isolated player, step syntax and test limitations |
 | `scripts/docs/release.md` | Installation, distribution, versioning and release notes |
+| `scripts/docs/workshop-listing.md` | Workshop page of a mod: the thumbnail layout, description style per language, gallery pictures |
 | `mods/<Mod>/CHANGELOG.md` | Player-facing changes per version; the newest section becomes the Steam Workshop change note |
 
 ## Layout
@@ -27,6 +28,7 @@ mods/<Mod>/          One folder per mod, shipped as its own Workshop item
   mod.json           Name, <major>.<minor> version, assembly, package folder, Workshop item ID
   src/               C# mod source, embedded translations and assets
   package/           Package metadata, preview.jpg, player guide and license
+  steamworks/        Workshop page material, not shipped: desc/<language>.md, images/, preview/ (thumbnail sources)
   CHANGELOG.md       Player-facing changes for this mod
   touchpoints.json   Harmony targets and reflected names for this mod
 shared/              Source folders compiled into the mods that list them in mod.json
@@ -42,7 +44,16 @@ Every mod puts its settings and menu entries in one place: the game's Esc menu u
 
 Keep rules that apply to one mod in that mod's `AGENTS.md` and rules that apply to every mod in this file. When you add a mod, add its row to the table above and give it an `AGENTS.md` and a `CLAUDE.md` that imports it.
 
-Keep drafts, candidate images and one-off conversions in a task-specific directory under `work/`, such as `work/workshop-logos/`. Promote selected files to `mods/<Mod>/src/assets/` or `mods/<Mod>/package/`. Build and QA scripts must work in a clean checkout without `work/`.
+Keep drafts, candidate images and one-off conversions in a task-specific directory under `work/`, such as `work/workshop-logos/`. Promote selected files to `mods/<Mod>/src/assets/`, `mods/<Mod>/package/` or `mods/<Mod>/steamworks/`. Build and QA scripts must work in a clean checkout without `work/`.
+
+## Workshop listing
+
+The Workshop pages of the mods are one family, and the user wants them to stay that way. Read `scripts/docs/workshop-listing.md` before you touch a thumbnail, a description or a gallery picture.
+
+- Everything for a mod's page lives in `mods/<Mod>/steamworks/`: `desc/<language>.md` (english, koreana, japanese, schinese) with the title and description, `images/` with the pictures to upload, and `preview/` with the sources of the thumbnail. When you write or change listing text or pictures, save them there, not only under `work/`.
+- Thumbnails come from one layout. Never edit `package/preview.jpg` by hand or draw a new layout for one mod: change `steamworks/preview/` and run `pwsh scripts/WorkshopPreview.ps1 -Mod <Name>`. The picture is a real game capture; the user rejected generated art as the main picture.
+- Descriptions are friendly and simple, in every language: what the mod is in one or two sentences, features as lists, the default key and where to change it, no key tables. Korean uses 해요체. Change all four languages together.
+- The publish workflow uploads the mod and its thumbnail. It does not touch the title, the description or the gallery, and it ignores `steamworks/`: those go on the item page by hand, so say in your report which texts or pictures the user still has to paste or upload.
 
 The game's `DevTools.Source` directory contains a historical copy. Edit the sources in this repository.
 
@@ -62,6 +73,8 @@ pwsh scripts/qa/Play.ps1            # Open the isolated player in a window with 
 pwsh scripts/Build.ps1 -Install     # Build and install in the game's Package/ElinDevTools
 pwsh scripts/Pack.ps1               # Build dist/ElinDevTools/ and a ZIP in scripts/out/
 pwsh scripts/Build.ps1 -Mod <Name>  # Any script above except QA, for another mod in mods/
+pwsh scripts/WorkshopPreview.ps1 -Mod <Name>   # Render the Workshop thumbnail package/preview.jpg from steamworks/preview/
+pwsh scripts/WorkshopListing.ps1 -Mod <Name>   # Workshop descriptions as Steam BBCode in scripts/out/listing/, with size checks
 ```
 
 The scripts look for Elin in the Steam libraries. Override the location with `-GameRoot`, the `ELIN_ROOT` environment variable, or an `elin.local.json` file at the repository root containing `{"gameRoot":"..."}`.
