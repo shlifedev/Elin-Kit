@@ -6,6 +6,7 @@ This repository holds HolyHamster's mods for Elin, one folder per mod. These ins
 |---|---|---|---|
 | Elin Kit | `mods/HamElinKit/` | Multilingual in-game editor. Players edit items, characters and terrain, and experiment on copies of their saves. Its package folder is `ElinDevTools`. | `mods/HamElinKit/AGENTS.md` |
 | Ham Smart Crafting | `mods/HamSmartAbilities/` | The Smart Craft ability: one crafting window for every station on the map, with stamina warnings. | `mods/HamSmartAbilities/AGENTS.md` |
+| Ham Rain Guard | `mods/HamRainGuard/` | Personal fix, not published: keeps rain splash particles below Unity's limit so the game does not crash when it rains. | `mods/HamRainGuard/AGENTS.md` |
 
 | Document | Contents |
 |---|---|

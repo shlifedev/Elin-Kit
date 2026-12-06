@@ -1,0 +1,10 @@
+{
+  "name": "Ham Rain Guard",
+  "version": "1.0",
+  "assembly": "HamRainGuard",
+  "namespace": "HamRainGuard",
+  "resourcePrefix": "HamRainGuard",
+  "packageFolder": "HamRainGuard",
+  "packageFiles": ["package.xml", "USAGE.md"],
+  "shared": []
+}
