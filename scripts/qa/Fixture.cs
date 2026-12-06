@@ -22,7 +22,7 @@ public sealed class LabFixture : BaseUnityPlugin {
     int frameIndex;
     int initialTorch,initialGround,initialCoin;
     long startingBench;
-    string travelFrom, floorBefore;
+    string travelFrom, floorBefore, medalZone;
     float physicsWait;
     public void Awake() {
         mode=Environment.GetEnvironmentVariable("ELIN_LAB_TEST");
@@ -55,6 +55,17 @@ public sealed class LabFixture : BaseUnityPlugin {
         string result=run(value);Report("CMD "+id+" => "+result);
     }
     void Next(int delay=10){step++;at=Time.frameCount+delay;}
+    static void PlantMedal(){var m=ThingGen.Create("medal");EClass._zone.AddCard(m,EClass.pc.pos.Copy());m.SetHidden(true);}
+    // The Modding Kit warns when the copied save lists a mod the test player does not run (for
+    // example a save made under an older package id). Answer it the way a player continues playing.
+    internal static bool DismissMissingModWarning() {
+        var dialog=EClass.ui!=null?EClass.ui.GetLayer<Dialog>():null;
+        if(!dialog || !dialog.textDetail)return false;
+        string probe="es_warn_missing_mods".lang("\u0001");int cut=probe.IndexOf('\u0001');
+        string head=(cut>0?probe.Substring(0,cut):"").Trim();
+        if(head.Length<4 || !dialog.textDetail.text.Contains(head))return false;
+        dialog.Close();return true;
+    }
     void Update() {
         if(lab!=null && Input.GetKeyDown(KeyCode.F9))Report("F9 event, panel="+Field("visible"));
         if(Time.realtimeSinceStartup>180){End("FAIL timed out at step "+step);return;}
@@ -73,6 +84,7 @@ public sealed class LabFixture : BaseUnityPlugin {
             if(step==1){if(mode!="baseline") {Call("SetVisible",false);}
                 Game.Load("fixture",false);Next(60);return;}
             if(!EClass.core.IsGameStarted || EClass.game.isLoading)return;
+            if(DismissMissingModWarning()){Report("Missing-mod warning dismissed (continue playing)");at=Time.frameCount+10;return;}
             if(mode.StartsWith("interface") && step>=3) {InterfaceChecks();return;}
             if(step==2){frames[frameIndex++]=Time.unscaledDeltaTime*1000f;if(frameIndex<frames.Length)return;
                 Report("FRAME mean ms="+frames.Average()+" median="+frames.OrderBy(x=>x).ElementAt(45)+" zone="+EClass._zone.Name);
@@ -186,6 +198,26 @@ public sealed class LabFixture : BaseUnityPlugin {
                     var z=EClass.game.spatials.Zones.First(t=>t.uid!=EClass._zone.uid && t.IsTown && !t.IsClosed && !t.IsInstance);
                     Cmd("world.zone.travel",z.uid.ToString());break;
                 case "travelled":if(EClass._zone.uid.ToString()==travelFrom)throw new Exception("Zone unchanged");Report("TRAVELLED "+EClass._zone.Name);break;
+                case "medalplant":
+                    // Leave a hidden medal behind; after travelling it is read from the saved map of this zone.
+                    if(EClass._zone.IsUserZone||EClass._zone.IsRegion){Report("MEDAL plant skipped in "+EClass._zone.Name);break;}
+                    PlantMedal();medalZone=EClass._zone.uid.ToString();Report("MEDAL planted in "+EClass._zone.NameWithLevel);break;
+                case "medals": {
+                    Func<long> bag=()=>EClass.pc.things.List(t=>t.id=="medal").Sum(t=>(long)t.Num);
+                    Func<bool> listed=()=>medalZone!=null&&((IList)Field("medalSites")).Cast<object>().Any(s=>((Zone)AccessTools.Field(s.GetType(),"Zone").GetValue(s)).uid.ToString()==medalZone);
+                    long start=bag();
+                    PlantMedal();
+                    Cmd("cheat.medal.list");
+                    if(medalZone!=null&&!listed())throw new Exception("Zone with the planted medal is not listed");
+                    Cmd("cheat.medal.here");
+                    long here=bag();
+                    if(here<start+1||EClass._map.things.Any(t=>t.id=="medal"&&t.isHidden))throw new Exception("Hidden medal left on the active map");
+                    Cmd("cheat.medal.all");
+                    if(medalZone!=null&&bag()<here+1)throw new Exception("Medal from the saved map not collected");
+                    Cmd("cheat.medal.list");
+                    if(listed())throw new Exception("Saved map still lists a hidden medal");
+                    Report("MEDALS "+start+" -> here "+here+" -> all "+bag());break;
+                }
                 case "checkpage":Report("PAGE "+Field("selectedPage")+"  "+Field("focusCommand"));break;
                 case "catalog":Report("CATALOG "+Call("Automate","picker|"+p[1]+"|"));break;
                 case "errorlog":Report("LAB STATUS "+Field("status"));break;

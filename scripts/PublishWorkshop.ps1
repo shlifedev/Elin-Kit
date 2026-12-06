@@ -19,6 +19,10 @@ if ((Compare-Object $expected @($files.Name)) -or
     throw 'Unexpected Workshop payload. Run scripts/Pack.ps1 before publishing.'
 }
 
+# The newest CHANGELOG.md section becomes the entry on the item's Change Notes tab.
+$notes = Get-ReleaseNotes
+$changeNote = $notes.BBCode + "`n`nBuild " + $Revision.Substring(0, 7)
+
 # Omitted Workshop fields retain their current values, including visibility and Elin's ID tag.
 $manifest = Join-Path ([IO.Path]::GetTempPath()) ("elin-workshop-" + [guid]::NewGuid().ToString('N') + '.vdf')
 try {
@@ -28,7 +32,7 @@ try {
     "appid"           "2135150"
     "publishedfileid" "$ItemId"
     "contentfolder"   "$folder"
-    "changenote"      "GitHub main $Revision"
+    "changenote"      "$changeNote"
 }
 "@ | Set-Content -LiteralPath $manifest -Encoding utf8NoBOM
 
@@ -55,7 +59,7 @@ try {
         $reason = [regex]::Match($output, '(?im)ERROR! Failed to update workshop item \(([A-Za-z0-9 _-]+)\)').Groups[1].Value
         throw "SteamCMD did not confirm the Workshop update (exit $code). $reason"
     }
-    Write-Output "Updated Workshop item $ItemId to $Revision."
+    Write-Output "Updated Workshop item $ItemId to $Revision with the $($notes.Version) change note."
 } finally {
     if (Test-Path -LiteralPath $manifest) { Remove-Item -LiteralPath $manifest -Force }
 }

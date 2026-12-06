@@ -25,8 +25,10 @@ namespace ElinDevTools {
         public Choice(string id, string label, string detail="") { Id=id; Label=label; Detail=detail; }
     }
     internal sealed class Section {
-        internal string Group, Id, Title, Description, Icon;
-        internal bool Wide;
+        // Parent: id of the page this one nests under in the tool tree (null for top-level pages).
+        internal string Group, Id, Title, Description, Icon, Parent;
+        // FoldForms: the page draws its own controls, so its command forms start folded away.
+        internal bool Wide, FoldForms;
         internal Action Render;
         internal readonly List<Command> Commands=new List<Command>();
     }
@@ -38,7 +40,7 @@ namespace ElinDevTools {
         internal string[] Values;
     }
 
-    [BepInPlugin("local.elin.devtools","Elin Kit","2.0.0")]
+    [BepInPlugin("local.elin.devtools","Elin Kit","2.1.0")]
     [DefaultExecutionOrder(-9000)]
     public sealed partial class Lab : BaseUnityPlugin {
         internal static Lab Instance;
@@ -64,6 +66,15 @@ namespace ElinDevTools {
         public void Page(string group,string id,string title,string description,Action render=null) {
             if(pages.Any(p=>p.Id==id)) throw new ArgumentException("Duplicate page "+id);
             pages.Add(new Section {Group=group,Id=id,Title=title,Description=description,Render=render});
+        }
+        // A page nested under another page in the tool tree. It shares the parent's group.
+        internal Section SubPage(string parent,string id,string title,string description,string icon,Action render) {
+            var owner=pages.First(p=>p.Id==parent);
+            if(owner.Parent!=null) throw new ArgumentException("Pages nest one level only: "+id);
+            Page(owner.Group,id,title,description,render);
+            var page=pages[pages.Count-1];
+            page.Parent=parent; page.Icon=icon;
+            return page;
         }
         public void Cmd(string page,string id,string label,string detail,bool writes,Func<string[],string> run,params Arg[] args) {
             var c=new Command {Page=page,Id=id,Label=label,Detail=detail,Writes=writes,Run=run,Args=args,Values=args.Select(a=>a.Default).ToArray()};
@@ -154,6 +165,7 @@ namespace ElinDevTools {
             var page=pages.FirstOrDefault(p=>p.Id==id);
             if(page==null)return;
             selectedPage=id; prefs.ClosedGroups.Remove(page.Group);
+            if(page.Parent!=null)prefs.ClosedGroups.Remove(TreeNodeKey(page.Parent));
             if(page.Wide)ShowPanel(id);
             else Select(new Sel{Kind=SelKind.Page,Page=id});
             ClosePopup();

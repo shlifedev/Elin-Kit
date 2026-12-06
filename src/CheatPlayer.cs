@@ -11,7 +11,7 @@ namespace ElinDevTools {
         int deadAllyCount;
 
         void RegisterCheatPlayer() {
-            const string page="editor.cheats";
+            const string page=CheatPlayerPage;
             Cmd(page,"cheat.needs.fill","생존 수치 채우기","배고픔을 배부름으로, 졸림과 광기를 0으로, 스태미나·방광·위생을 최대로 맞춥니다.",true,a=>{
                 var c=CtActor(a[0]);
                 string before=NeedsLine(c);
@@ -44,12 +44,12 @@ namespace ElinDevTools {
                 c.feat=value;
                 return CtLabel(c)+" · 특성 포인트 "+before+" → "+c.feat;
             },CtActorArg("대상","pc"),new Arg("특성 포인트","10").Int(0,9999));
-            Cmd(page,"cheat.party.heal","동료 전원 회복","플레이어를 포함해 함께 다니는 동료 모두에게 완전 회복을 적용합니다.",true,a=>{
+            Cmd(CheatPartyPage,"cheat.party.heal","동료 전원 회복","플레이어를 포함해 함께 다니는 동료 모두에게 완전 회복을 적용합니다.",true,a=>{
                 var members=EClass.pc.party.members.Where(c=>c!=null&&!c.isDead&&c.IsAliveInCurrentZone).ToList();
                 foreach(var c in members)c.HealAll();
                 return "완전 회복 "+members.Count+" · "+string.Join(", ",members.Select(c=>c.NameSimple));
             });
-            Cmd(page,"cheat.party.revive","쓰러진 동료 부활","죽은 동료를 대기 시간과 비용 없이 되살리고 완전 회복합니다. 동행할 수 없는 주민은 게임 규칙대로 집으로 돌아갑니다.",true,a=>{
+            Cmd(CheatPartyPage,"cheat.party.revive","쓰러진 동료 부활","죽은 동료를 대기 시간과 비용 없이 되살리고 완전 회복합니다. 동행할 수 없는 주민은 게임 규칙대로 집으로 돌아갑니다.",true,a=>{
                 var dead=DeadAllies().ToList();
                 if(dead.Count==0)return "쓰러진 동료가 없습니다.";
                 foreach(var c in dead) {
@@ -59,7 +59,7 @@ namespace ElinDevTools {
                 deadAllyCount=DeadAllies().Count();
                 return "부활 "+dead.Count(c=>!c.isDead)+"/"+dead.Count+" · "+string.Join(", ",dead.Select(c=>c.NameSimple));
             });
-            Cmd(page,"cheat.turns.wait","턴 넘기기","플레이어가 제자리에서 정한 턴만큼 기다립니다. 적이 보이거나 공격받으면 게임이 대기를 멈출 수 있습니다.",true,a=>{
+            Cmd(CheatWorldPage,"cheat.turns.wait","턴 넘기기","플레이어가 제자리에서 정한 턴만큼 기다립니다. 적이 보이거나 공격받으면 게임이 대기를 멈출 수 있습니다.",true,a=>{
                 int turns=CtInt(a[0],"넘길 턴 수",1,1000);
                 EClass.pc.SetAI(new AI_Wait{count=turns});
                 return "대기 시작 · 남은 턴 "+turns+" · 누적 턴 "+EClass.player.stats.turns;
@@ -90,9 +90,9 @@ namespace ElinDevTools {
 
         void DrawCheatPlayer() {
             var pc=EClass.pc;var player=EClass.player;
-            ButtonRow((IcHeart,"완전 회복","HP·MP·스태미나를 채웁니다.",()=>Do("ct.actor.heal","pc"),0,true),
+            ButtonFlow(cheatWidth,(IcHeart,"완전 회복","HP·MP·스태미나를 채웁니다.",()=>Do("ct.actor.heal","pc"),0,true),
                 (IcBag,"오렌 +1만","가방에 10,000 오렌을 추가합니다.",()=>Do("lab.pc.currency","money","10000"),0,true));
-            ButtonRow((IcPulse,"생존 수치 채우기","배고픔·졸림·스태미나·방광·위생·광기를 좋은 상태로 맞춥니다.",()=>Do("cheat.needs.fill","pc"),0,true),
+            ButtonFlow(cheatWidth,(IcPulse,"생존 수치 채우기","배고픔·졸림·스태미나·방광·위생·광기를 좋은 상태로 맞춥니다.",()=>Do("cheat.needs.fill","pc"),0,true),
                 (IcShield,"에테르 병 정화","에테르 병 수치와 에테르 변이를 없앱니다.",()=>Do("cheat.ether.cure","pc"),0,true));
             LiveInt("cheat.karma","카르마",player.karma,-100,100,v=>Do("cheat.pc.karma",v.ToString()),
                 "0 미만이면 범죄자로 취급됩니다. 라벨을 좌우로 끌거나 −/+를 누르세요.",new[]{-100,0,100});
@@ -104,7 +104,7 @@ namespace ElinDevTools {
         }
 
         void DrawCheatParty() {
-            ButtonRow((IcHeart,"동료 전원 회복","플레이어를 포함해 함께 다니는 동료 모두를 완전 회복합니다.",()=>Do("cheat.party.heal"),0,true),
+            ButtonFlow(cheatWidth,(IcHeart,"동료 전원 회복","플레이어를 포함해 함께 다니는 동료 모두를 완전 회복합니다.",()=>Do("cheat.party.heal"),0,true),
                 (IcUndo,deadAllyCount>0?string.Format(KitText.Display("부활 ({0}명)"),deadAllyCount):"쓰러진 동료 부활",
                     "죽은 동료를 대기 시간과 비용 없이 되살립니다.",()=>Do("cheat.party.revive"),deadAllyCount>0?1:0,deadAllyCount>0));
         }

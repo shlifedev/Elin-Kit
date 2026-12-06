@@ -26,11 +26,13 @@ Use these `UiFields.cs` widgets in a vertical `GUILayout` flow, with the label o
 | `IntRow(label, value, min, max, tip, quick)` | Integer with draggable label (Shift ×10), direct entry, −/+ and quick values |
 | `FloatRow(label, value, min, max, format, tip, reset)` | Slider and readout. Right-click restores `reset`. |
 | `ToggleRow(label, value, tip)` | Checkbox |
+| `CheckRow(label, value, tip)` | Leading checkbox with a full-width label for switch lists in narrow docks. |
 | `SegmentRow(label, index, options)` | Two to five mutually exclusive options |
 | `DropRow(label, index, options)` | Dropdown with fixed choices |
 | `ChoiceRow(label, source, value, set, emptyLabel, allowEmpty)` | Searchable catalog picker with thumbnails |
 | `ReadRow(label, value, tint, tip)` | Read-only property |
 | `ButtonRow((icon, label, tip, run, style, enabled), …)` | Horizontal buttons. Styles 0, 1 and 2 are normal, primary and destructive. |
+| `ButtonFlow(width, (icon, label, tip, run, style, enabled), …)` | Wraps buttons when labels would clip. Supply a width known before layout, such as the panel width, so Layout and Repaint agree. |
 | `Meter(rect, value, max, color, text, editable)` | Value bar. Editable bars respond to clicks and drags. |
 | `Help(text, icon, tint)`, `Hint(text)`, `SectionLabel(text)` | Help box, secondary text and section title |
 | `LiveInt(key, label, current, min, max, commit)` in `Inspector.cs` | Preview while dragging and commit the live value once on release |

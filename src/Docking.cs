@@ -50,12 +50,12 @@ namespace ElinDevTools {
             Add("hierarchy","계층",IcLayers,Dock.Primary,DrawHierarchy);
             Add("cheats","치트",IcBolt,Dock.Primary,DrawCheats);
             Add("inspector","인스펙터",IcInfo,Dock.Secondary,DrawInspector);
+            void AddWide(Section p)=>Add(p.Id,p.Title,p.Icon,Dock.Bottom,p.Id=="tables"?(Action<Rect>)DrawTables:r=>DrawWidePanel(p,r));
             Add("assets","에셋",IcGrid,Dock.Bottom,DrawBrowser);
+            // Terrain height options sit next to the assets they are used with.
+            AddWide(pages.First(p=>p.Id==HeightPage));
             Add("console","콘솔",IcList,Dock.Bottom,DrawConsole);
-            foreach(var page in pages.Where(p=>p.Wide)) {
-                var p=page;
-                Add(p.Id,p.Title,p.Icon,Dock.Bottom,p.Id=="tables"?(Action<Rect>)DrawTables:r=>DrawWidePanel(p,r));
-            }
+            foreach(var page in pages.Where(p=>p.Wide&&p.Id!=HeightPage))AddWide(page);
         }
         Panel PanelById(string id)=>panels.First(p=>p.Id==id);
         PanelPosition Position(Panel p) {

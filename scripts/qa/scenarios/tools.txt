@@ -50,7 +50,7 @@ shot|55-render
 go|editor.quick
 wait|10
 shot|56-quick
-tab|bottom|1
+tab|bottom|2
 wait|10
 shot|57-console
 icon|24

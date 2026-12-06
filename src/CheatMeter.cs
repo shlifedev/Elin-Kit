@@ -11,11 +11,11 @@ namespace ElinDevTools {
         Chara meterTarget;
         Game meterGame;
         long meterTotal;
-        int meterHits,meterMax,meterLast,meterStartTurn;
+        int meterHits,meterMax,meterLast,meterStartTurn,meterBase;
         bool meterAddedShield,meterDummy;
 
         void RegisterCheatMeter() {
-            const string page="editor.cheats";
+            const string page=CheatCombatPage;
             Cmd(page,"cheat.dummy.spawn","허수아비 소환","선택한 칸 근처에 움직이지도 행동하지도 않는 적대 인물을 세우고 바로 피해 측정을 시작합니다.",true,a=>{
                 if(!EClass.sources.charas.map.ContainsKey(a[0]))throw CtError("인물 원본을 선택하세요.");
                 int lv=CtInt(a[1],"생성 레벨",1,1000);
@@ -60,7 +60,7 @@ namespace ElinDevTools {
             if(meterTarget!=null&&meterTarget!=c)StopMeter();
             meterTarget=c;meterGame=EClass.game;meterDummy=dummy;
             meterAddedShield=!c.HasCondition<ConInvulnerable>();
-            c.hp=c.MaxHP;
+            c.hp=meterBase=c.MaxHP;
             ClearMeter();
         }
         void ClearMeter() {
@@ -89,13 +89,16 @@ namespace ElinDevTools {
                 return;
             }
             if(!c.HasCondition<ConInvulnerable>())c.AddCondition<ConInvulnerable>(100,true);
-            int max=c.MaxHP;
-            if(c.hp<max) {
-                int dealt=max-Mathf.Max(0,c.hp);
+            // Measure against the HP we refilled to last time. If max HP moved since (level, buff, gear),
+            // the lower of the two is the baseline, so the change itself is not counted as damage.
+            int max=c.MaxHP,baseline=Mathf.Min(meterBase,max);
+            if(c.hp<baseline) {
+                int dealt=baseline-Mathf.Max(0,c.hp);
                 meterTotal+=dealt;meterHits++;meterLast=dealt;
                 if(dealt>meterMax)meterMax=dealt;
-                c.hp=max;
             }
+            if(c.hp!=max)c.hp=max;
+            meterBase=max;
         }
 
         void DrawCheatMeter(bool local) {
@@ -109,9 +112,9 @@ namespace ElinDevTools {
                 ReadRow("피해 기록 횟수",meterHits.ToString(),null,"한 프레임에 들어온 여러 타격은 한 번으로 셉니다.");
             } else Hint("허수아비를 세우거나 지도에서 인물을 고른 뒤 측정을 시작하세요. 측정하는 동안 대상은 죽지 않습니다.");
             var picked=TargetCard as Chara;
-            ButtonRow((IcAdd,"허수아비 소환","선택한 칸 근처에 움직이지 않는 적대 푸티를 세웁니다. 동료도 함께 공격합니다.",()=>Do("cheat.dummy.spawn","putty","1"),1,local),
+            ButtonFlow(cheatWidth,(IcAdd,"허수아비 소환","선택한 칸 근처에 움직이지 않는 적대 푸티를 세웁니다. 동료도 함께 공격합니다.",()=>Do("cheat.dummy.spawn","putty","1"),1,local),
                 (IcTarget,"선택 인물 측정","지도에서 고른 인물이 받는 피해를 잽니다.",()=>Do("cheat.meter.start","target"),0,picked!=null&&!picked.IsPC));
-            ButtonRow((IcRefresh,"초기화","합계와 턴을 0부터 다시 셉니다.",()=>Do("cheat.meter.reset"),0,meterTarget!=null),
+            ButtonFlow(cheatWidth,(IcRefresh,"초기화","합계와 턴을 0부터 다시 셉니다.",()=>Do("cheat.meter.reset"),0,meterTarget!=null),
                 (IcStop,"측정 끝","결과를 콘솔에 남기고 측정을 멈춥니다.",()=>{if(Do("cheat.meter.stop"))ShowPanel("console");},0,meterTarget!=null));
         }
     }

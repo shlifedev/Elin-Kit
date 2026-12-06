@@ -54,7 +54,7 @@ public sealed class UiFixture : BaseUnityPlugin {
     Rect PanelBounds(string field)=>(Rect)AccessTools.Field(lab.GetType(),field).GetValue(lab);
     Rect savedFirst,savedSecond;
     ContentConfigInput inputSettings;
-    int originUid;
+    int originUid,rememberedTurns,originPolls;
     Point originPos;
     public void Awake() {
         root=Environment.GetEnvironmentVariable("ELIN_LAB_UISHOTS");
@@ -75,6 +75,16 @@ public sealed class UiFixture : BaseUnityPlugin {
         __result=Path.Combine(root,sub).TrimEnd('/','\\')+"/";return false;
     }
     static void Report(string s){File.AppendAllText(Path.Combine(root,"ui.log"),DateTime.Now.ToString("HH:mm:ss")+"  "+s+"\n");}
+    // The Modding Kit warns when the copied save lists a mod the test player does not run (for
+    // example a save made under an older package id). Answer it the way a player continues playing.
+    static bool DismissMissingModWarning() {
+        var dialog=EClass.ui!=null?EClass.ui.GetLayer<Dialog>():null;
+        if(!dialog || !dialog.textDetail)return false;
+        string probe="es_warn_missing_mods".lang("\u0001");int cut=probe.IndexOf('\u0001');
+        string head=(cut>0?probe.Substring(0,cut):"").Trim();
+        if(head.Length<4 || !dialog.textDetail.text.Contains(head))return false;
+        dialog.Close();return true;
+    }
     void End(string result){Report(result);enabled=false;Application.Quit();}
     void Update() {
         if(Time.realtimeSinceStartup>420){End("FAIL timed out at line "+line);return;}
@@ -93,6 +103,7 @@ public sealed class UiFixture : BaseUnityPlugin {
                 if(!EClass.core.IsGameStarted||EClass.game.isLoading||EClass.game.activeZone?.map==null)return;
                 loading=false;waitUntil=Time.frameCount+90;Report("WORLD "+EClass._zone.Name);return;
             }
+            if(EClass.core.IsGameStarted && DismissMissingModWarning()){Report("Missing-mod warning dismissed (continue playing)");waitUntil=Time.frameCount+10;return;}
             if(line>=script.Length){End("PASS");return;}
             string step=script[line++];var p=step.Split('|');
             switch(p[0]) {
@@ -209,7 +220,12 @@ public sealed class UiFixture : BaseUnityPlugin {
                     if(Game.id!="fixture" || !EClass.game.Save(false,true))throw new Exception("Fixture save failed");
                     break;
                 case "assert-origin":
-                    if(EClass._zone.uid!=originUid || !EClass.pc.pos.Equals(originPos))throw new Exception("Return did not restore the departure position: "+EClass.pc.pos+" / "+originPos);
+                    if(EClass._zone.uid!=originUid || !EClass.pc.pos.Equals(originPos)) {
+                        // The return loads the departure map from disk over several frames; poll instead of a fixed wait.
+                        if(++originPolls<600){line--;waitUntil=Time.frameCount+1;break;}
+                        throw new Exception("Return did not restore the departure position: "+EClass.pc.pos+" / "+originPos);
+                    }
+                    Report("ORIGIN restored after "+originPolls+" polls");originPolls=0;
                     break;
                 case "assert-flat": {
                     var map=EClass._map;
@@ -234,6 +250,55 @@ public sealed class UiFixture : BaseUnityPlugin {
                 case "assert-living":
                     if(EClass.pc.isDead || EClass._map.charas.Count(c=>c.id==p[1] && c.IsAliveInCurrentZone)!=int.Parse(p[2]))throw new Exception("Wrong survivors: "+step);
                     break;
+                case "assert-rule": {
+                    var field=typeof(CoreDebug).GetField(p[1]);
+                    if(field==null || field.FieldType!=typeof(bool))throw new Exception("No CoreDebug switch "+p[1]);
+                    bool on=(bool)field.GetValue(EClass.core.debug);
+                    if(on!=(p[2]=="1"))throw new Exception("Rule "+p[1]+"="+on);
+                    Report("RULE "+p[1]+" "+on);break;
+                }
+                case "assert-status": {
+                    string status=(string)AccessTools.Field(lab.GetType(),"status").GetValue(lab);
+                    if(status==null || !status.Contains(p[1]))throw new Exception("Status: "+status+" (expected "+p[1]+")");
+                    break;
+                }
+                case "assert-pc": {
+                    var pc=EClass.pc;int actual;
+                    switch(p[1]) {
+                        case "karma": actual=EClass.player.karma;break;
+                        case "fame": actual=EClass.player.fame;break;
+                        case "feat": actual=pc.feat;break;
+                        case "sleepiness": actual=pc.sleepiness.value;break;
+                        case "hungerphase": actual=pc.hunger.GetPhase();break;
+                        case "corruption": actual=pc.corruption;break;
+                        default: throw new Exception("Unknown PC value "+p[1]);
+                    }
+                    if(actual!=int.Parse(p[2]))throw new Exception("PC "+p[1]+"="+actual+" (expected "+p[2]+")");
+                    Report("PC "+p[1]+" "+actual);break;
+                }
+                case "end-drama":
+                    // Game tutorials (for example the first fame gain) open a scene that holds back zone travel.
+                    if(LayerDrama.IsActive() && LayerDrama.Instance.drama?.sequence!=null) {
+                        LayerDrama.Instance.drama.sequence.Exit();LayerDrama.Instance.Close();
+                        Report("DRAMA ended by the test");originPolls=0;waitUntil=Time.frameCount+30;break;
+                    }
+                    if(++originPolls<int.Parse(p[1])){line--;waitUntil=Time.frameCount+1;break;}
+                    Report("DRAMA none");originPolls=0;break;
+                case "remember-turns": rememberedTurns=EClass.player.stats.turns;break;
+                case "assert-turns": {
+                    int passed=EClass.player.stats.turns-rememberedTurns;
+                    if(passed<int.Parse(p[1]))throw new Exception("Turns passed "+passed+" (expected at least "+p[1]+")");
+                    Report("TURNS "+passed);break;
+                }
+                case "assert-meter": {
+                    long total=(long)AccessTools.Field(lab.GetType(),"meterTotal").GetValue(lab);
+                    if(total<long.Parse(p[1]))throw new Exception("Meter total "+total+" (expected at least "+p[1]+")");
+                    Report("METER "+total);break;
+                }
+                case "plant-medal": {
+                    var medal=ThingGen.Create("medal");EClass._zone.AddCard(medal,EClass.pc.pos.Copy());medal.SetHidden(true);
+                    Report("MEDAL planted in "+EClass._zone.NameWithLevel);break;
+                }
                 default:
                     string result;
                     try { result=(string)automate.Invoke(lab,new object[]{step}); }

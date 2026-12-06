@@ -18,6 +18,6 @@ wait|6
 state
 shot|81-asset-menu
 dismiss
-tab|bottom|1
+tab|bottom|2
 wait|10
 shot|82-console

@@ -1,0 +1,39 @@
+# Nested cheat pages in the tool tree, the medal category and the terrain height tab.
+load
+open
+wait|60
+unlock
+wait|10
+tab|left|0
+go|editor.cheats
+wait|20
+shot|70-cheat-tree-all
+go|editor.cheats.combat
+wait|20
+shot|71-cheat-combat
+plant-medal
+go|editor.cheats.medals
+wait|40
+shot|72-cheat-medals
+do|cheat.medal.here
+wait|10
+assert-status|메달 획득
+do|cheat.medal.list
+wait|20
+assert-status|메달이 남은 지역
+shot|73-cheat-medal-list
+tool|Terrain
+go|world.height
+wait|20
+assert-tool|Terrain
+shot|74-height-tab
+language|EN
+wait|30
+go|editor.cheats.medals
+wait|20
+assert-text|메달|Medals
+shot|75-cheat-medals-english
+language|KR
+wait|10
+tool|Select
+state
