@@ -48,11 +48,11 @@ The payload contains `<assembly>.dll` and the `packageFiles` of `mod.json`. Tran
 
 Work on `dev` and merge a pull request into `main`. Each push to `main` triggers **Publish to Steam Workshop** on a GitHub-hosted Windows runner.
 
-1. **Plan.** For each mod, the workflow finds its newest release tag `<Mod>/v<version>` and publishes the mod only if files under `mods/<Mod>/`, `scripts/Build.ps1` or its `shared/` folders changed since that tag. A mod without a release tag is published. When nothing changed, the run stops before installing the game.
+1. **Plan.** For each mod, the workflow finds its newest release tag `<Mod>/v<version>` and publishes the mod only if files under `mods/<Mod>/`, `scripts/Build.ps1` or its `shared/` folders changed since that tag. `mods/<Mod>/steamworks/` does not count: it holds the Workshop page material, which is not shipped. A mod without a release tag is published. When nothing changed, the run stops before installing the game.
 2. **Install.** It downloads the Windows version of Elin from Steam (app `2135150`) once for all mods.
 3. **Publish.** For each planned mod it runs `Pack.ps1` with the release version, updates the mod's `workshopItemId` with the contents of `dist/<packageFolder>/`, and then creates the tag `<Mod>/v<version>` on the published commit. A failure in one mod does not stop the others; the run fails at the end and names them.
 
-The change note lists the CHANGELOG entries added since the previous release, followed by the short commit SHA; see [Release notes](#release-notes). The workflow preserves the existing Workshop thumbnail, title, tags, description and visibility. Update the listing thumbnail through Elin when it changes. Local builds and pushes to `dev` do not publish.
+The change note lists the CHANGELOG entries added since the previous release, followed by the short commit SHA; see [Release notes](#release-notes). The workflow preserves the existing Workshop title, tags, description and visibility. A mod that ships `preview.jpg` gets it as the item's thumbnail with every release, so change the thumbnail by rendering `mods/<Mod>/package/preview.jpg` again with `scripts/WorkshopPreview.ps1`; the file must stay under 1 MB. Titles, descriptions in each language and gallery pictures are kept in `mods/<Mod>/steamworks/` and go on the item page by hand; see [Workshop listing](workshop-listing.md). Local builds and pushes to `dev` do not publish.
 
 To publish without a change, for example after a game update, use **Actions → Publish to Steam Workshop → Run workflow → main** and set **mods** to `all` or to a list such as `HamElinKit`. The default, `changed`, retries whatever has not been published yet. A run whose commit is no longer the tip of `main` skips publishing, because the newer run behind it publishes the same changes.
 
@@ -61,6 +61,7 @@ To publish without a change, for example after a game update, use **Actions → 
 1. Create `mods/<Name>/` with `mod.json`, `src/`, `package/` and `CHANGELOG.md` headed `## <major>.<minor>`, matching `version` in `mod.json`. Give it its own BepInPlugin GUID, Harmony ID, `assembly`, package `<id>`, local data folder and translation key prefix. Use `BuildInfo.ModVersion` as the BepInPlugin version. Add `touchpoints.json` for its Harmony targets, an `AGENTS.md` with the rules of that mod, a `CLAUDE.md` that imports it, and a row in the mod table of the root `AGENTS.md`. `mods/HamSmartAbilities/` is a small example.
 2. Create the Workshop item once with Elin's **Publish** menu, as in the setup below, and record its numeric ID as `workshopItemId`. Until then the workflow skips the mod with a warning.
 3. Once the Workshop item exists, add a row to the mod table in `README.md` with its Workshop link and player guide.
+4. Give the mod its `steamworks/` folder with the thumbnail sources, the descriptions and the gallery pictures, as [Workshop listing](workshop-listing.md#a-new-mod) says.
 
 ### One-time setup
 
