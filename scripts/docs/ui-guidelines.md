@@ -39,6 +39,17 @@ Use these `UiFields.cs` widgets in a vertical `GUILayout` flow, with the label o
 
 Route changes to a live object through `Do("command.id", …)`. For continuous inputs, commit once on release so the console and scenario recorder each receive one entry.
 
+## Page views
+
+Give a page a purpose-built view when players need to see a whole state and act on rows of it, such as a resident table or a shop stock; keep command forms for single actions. Register it with `Window(pageId, width, height, draw)` from a `Register*Window` hook in its own `Win*.cs` file (see [architecture](architecture.md)).
+
+- `draw` receives a rectangle: the Inspector body below its strip, or the body of the page's window. Lay out from that rectangle, keep working down to about 300×260 (a narrow Inspector) and scroll long content.
+- Start with the key numbers, then a table, card list or thumbnail grid. Put the action on the row or in a detail strip, and show the command result after it runs.
+- Cache what you read from the game and refresh during Layout a few times a second and after an action, not on every event.
+- Draw names that come from the game with `DrawName` or `DrawLiteral`. `Text` runs the kit translation over its argument.
+- Selecting a character or item from a view replaces the view in the Inspector until the player goes back. Prefer acting on the row when the player needs to stay in the view.
+- Prefix the members of a view with its name. All views are parts of the same class.
+
 ## Popups
 
 - `OpenPicker(anchor, source, current, pick)` shows a searchable grid for floors, walls and objects, and a list for other sources. Convert anchors to screen coordinates with `ToScreen(rect)`.

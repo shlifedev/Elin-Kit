@@ -17,8 +17,23 @@ function Resolve-SaveSlot([string]$SourceSlot) {
     return $source
 }
 
+# Runs one isolated player at a time. Several checkouts or agents can start QA on the same machine;
+# later runs wait here. The lock is held until the calling script's process exits.
+function Enter-QaLock {
+    if ($script:QaLock) { return }
+    $mutex = [Threading.Mutex]::new($false, 'ElinDevToolsQaPlayer')
+    try {
+        if (!$mutex.WaitOne(0)) {
+            Write-Host 'Waiting for another QA run to finish...'
+            if (!$mutex.WaitOne([TimeSpan]::FromMinutes(45))) { throw 'Another QA run has held the isolated player for 45 minutes.' }
+        }
+    } catch [Threading.AbandonedMutexException] { }
+    $script:QaLock = $mutex
+}
+
 # Builds the disposable player folder and returns its paths.
 function New-QaPlayer([string]$Game, [string]$Source, [string]$Dll, [string]$Prefix, [string[]]$ExtraMods = @()) {
+    Enter-QaLock
     $repo = Get-RepoRoot
     if (!$Dll) {
         $Dll = Join-Path $repo 'scripts/out/ElinDevTools.dll'

@@ -271,9 +271,15 @@ namespace ElinDevTools {
         }
 
         // ── docks ──
+        // Pages whose purpose-built view the player switched to command forms for this session.
+        readonly HashSet<string> pageForms=new HashSet<string>();
         void DrawInspector(Rect body) {
             inspectorWidth=body.width;
             if(!SelValid()){sel=default(Sel);}
+            if(sel.Kind==SelKind.Page) {
+                var page=pages.First(p=>p.Id==sel.Page);
+                if(page.Window!=null&&!pageForms.Contains(page.Id)){DrawInspectorView(page,body);return;}
+            }
             GUILayout.BeginArea(body);
             inspectorScroll=GUILayout.BeginScrollView(inspectorScroll,false,false);
             GUILayout.BeginVertical();
@@ -291,6 +297,22 @@ namespace ElinDevTools {
                 GUILayout.EndScrollView();
                 GUILayout.EndArea();
             }
+        }
+        // A purpose-built page view fills the Inspector; the tab shows the page title (PanelTitle).
+        // The strip above it switches to the command forms or floats the view in a window.
+        void DrawInspectorView(Section page,Rect body) {
+            var bar=new Rect(body.x,body.y,body.width,S(24));
+            Fill(bar,new Color32(52,52,52,255));Fill(new Rect(bar.x,bar.yMax-1,bar.width,1),kLine);
+            var star=new Rect(bar.xMax-S(25),bar.y+S(1),S(23),S(22));
+            StarButton(star,page.Id,"이 페이지");
+            var pop=new Rect(star.x-S(24),star.y,S(23),S(22));
+            if(IconButton(pop,IcExpand,"⇱","창으로 띄우기"))OpenWindow(page.Id);
+            float fw=Mathf.Min(TextWidth("명령 양식",sLabel)+S(hasIcons?28:12),Mathf.Max(0,pop.x-bar.x-S(8)));
+            var forms=new Rect(pop.x-S(3)-fw,bar.y+S(2),fw,S(20));
+            if(fw>S(30)&&IconTextButton(forms,IcList,"명령 양식","버튼에 없는 값으로 실행하거나 시나리오 단계에 넣을 때 씁니다.")){pageForms.Add(page.Id);inspectorScroll=Vector2.zero;}
+            float dw=forms.x-bar.x-S(10);
+            if(dw>S(40)){Text(new Rect(bar.x+S(6),bar.y,dw,bar.height),Fit(page.Description,sSmall,dw),sSmall);Tip(new Rect(bar.x,bar.y,dw,bar.height),page.Description);}
+            DrawWindowBody(page,new Rect(body.x,bar.yMax,body.width,body.yMax-bar.yMax));
         }
         void DrawWidePanel(Section page,Rect body) {
             GUILayout.BeginArea(body);
@@ -316,8 +338,8 @@ namespace ElinDevTools {
 
         // ── tool tree ──
         // Kids: the page has child pages and draws an expand arrow in the gutter left of its icon.
-        // Star: the row belongs to the favorites group. Hint: the empty favorites group explains how to add one.
-        struct TreeRow { public int Depth; public string Group; public Section Page; public Command Cmd; public bool Star, Kids, Hint; }
+        // Star: the row is drawn in the favorites list, where its menu can reorder it.
+        struct TreeRow { public int Depth; public string Group; public Section Page; public Command Cmd; public bool Star, Kids; }
         readonly List<TreeRow> treeRows=new List<TreeRow>();
         // Pages with children are open by default; the closed ones share ClosedGroups with the groups.
         static string TreeNodeKey(string pageId)=>"page:"+pageId;
@@ -327,28 +349,18 @@ namespace ElinDevTools {
             treeRows.Add(new TreeRow{Depth=depth,Page=p,Kids=kids});
             if(f.Length!=0)foreach(var c in p.Commands.Where(c=>Matches(c.Label,f)||Matches(c.Id,f)))treeRows.Add(new TreeRow{Depth=depth+1,Page=p,Cmd=c});
         }
-        void DrawToolTree(Rect body) {
-            var search=new Rect(body.x+S(4),body.y+S(4),body.width-S(8),RH);
-            string q=SearchField(search,treeFilter,"기능 검색","lab.tree.search");
-            if(q!=treeFilter){treeFilter=q;treeScroll=Vector2.zero;}
-            var list=new Rect(body.x,search.yMax+S(4),body.width,body.yMax-search.yMax-S(4));
+        // The single-line list of the tools panel (ToolNav.cs): the favorites in their saved order,
+        // or every page by group, narrowed by the search.
+        void DrawTreeList(Rect list,bool stars) {
             if(Event.current.type==EventType.Layout||treeRows.Count==0) {
                 treeRows.Clear();
-                string f=treeFilter.Trim();
-                // The favorites group is always on top so players can find it before adding anything.
-                if(f.Length==0) {
-                    treeRows.Add(new TreeRow{Group="★",Star=true});
-                    if(!prefs.ClosedGroups.Contains("★")) {
-                        int first=treeRows.Count;
-                        foreach(string id in prefs.Stars) {
-                            var page=pages.FirstOrDefault(p=>p.Id==id);
-                            if(page!=null)treeRows.Add(new TreeRow{Depth=1,Page=page,Star=true});
-                            else if(commands.TryGetValue(id,out var cmd))treeRows.Add(new TreeRow{Depth=1,Cmd=cmd,Page=pages.First(p=>p.Id==cmd.Page),Star=true});
-                        }
-                        if(treeRows.Count==first)treeRows.Add(new TreeRow{Depth=1,Hint=true});
-                    }
+                string f=stars?"":treeFilter.Trim();
+                if(stars)foreach(string id in prefs.Stars) {
+                    var page=pages.FirstOrDefault(p=>p.Id==id);
+                    if(page!=null)treeRows.Add(new TreeRow{Page=page,Star=true});
+                    else if(commands.TryGetValue(id,out var cmd))treeRows.Add(new TreeRow{Cmd=cmd,Page=pages.First(p=>p.Id==cmd.Page),Star=true});
                 }
-                foreach(var group in pages.Where(p=>p.Parent==null).GroupBy(p=>p.Group)) {
+                else foreach(var group in pages.Where(p=>p.Parent==null).GroupBy(p=>p.Group)) {
                     var hits=group.Where(p=>PageHit(p,f)||ChildPages(p).Any(c=>PageHit(c,f))).ToList();
                     if(hits.Count==0)continue;
                     treeRows.Add(new TreeRow{Group=group.Key});
@@ -368,19 +380,12 @@ namespace ElinDevTools {
                 if(i>=treeRows.Count)return;
                 var row=treeRows[i];
                 float x=r.x+S(4)+row.Depth*S(14);
-                if(row.Hint) {
-                    const string hint="별표를 누르거나 우클릭 메뉴에서 즐겨찾기에 추가하세요.";
-                    Text(new Rect(x+S(2),r.y,r.xMax-x-S(6),r.height),Fit(hint,sSmall,r.xMax-x-S(6)),sSmall);
-                    Tip(r,hint);
-                    return;
-                }
                 if(row.Group!=null) {
                     bool open=treeFilter.Trim().Length>0||!prefs.ClosedGroups.Contains(row.Group);
                     if(Over(r))Fill(r,kHover);
                     Tri(new Rect(x,r.y,S(12),r.height),open,kText);
-                    string icon=row.Star?IcStarOn:groupIcons.TryGetValue(row.Group,out var gi)?gi:IcFolder;
-                    Glyph(new Rect(x+S(13),r.y,S(18),r.height),icon,row.Star?(Color)kWarn:(Color)new Color32(170,196,222,255));
-                    Text(new Rect(x+S(hasIcons?32:14),r.y,r.xMax-x-S(34),r.height),row.Star?"즐겨찾기":row.Group,sBold);
+                    Glyph(new Rect(x+S(13),r.y,S(18),r.height),groupIcons.TryGetValue(row.Group,out var gi)?gi:IcFolder,new Color32(170,196,222,255));
+                    Text(new Rect(x+S(hasIcons?32:14),r.y,r.xMax-x-S(34),r.height),row.Group,sBold);
                     if(Pressed(r)){if(!prefs.ClosedGroups.Remove(row.Group))prefs.ClosedGroups.Add(row.Group);MarkPrefs();treeRows.Clear();}
                     return;
                 }
@@ -450,6 +455,8 @@ namespace ElinDevTools {
             var toggle=new MenuItem(on?IcStarOn:IcStar,on?"즐겨찾기 해제":"즐겨찾기에 추가",()=>ToggleStar(id));
             if(on)toggle.Tint=(Color)kWarn;
             var items=new List<MenuItem>{toggle};
+            if(row.Cmd==null&&CanOpenWindow(row.Page))
+                items.Add(new MenuItem(IcExpand,"창으로 띄우기",()=>OpenWindow(row.Page.Id)));
             if(on&&row.Star) {
                 var shown=ShownStars();
                 int k=shown.IndexOf(id);
@@ -481,6 +488,11 @@ namespace ElinDevTools {
         void DrawPageInspector(Section p) {
             InspectorHeader(Icon(p.Icon,new Color32(170,196,222,255)),p.Title,p.Group,p.Commands.Count>0?"작업 "+p.Commands.Count+"개":"",r=>StarButton(r,p.Id,"이 페이지"));
             Hint(p.Description);
+            if(p.Window!=null) {
+                // Back to the purpose-built view that this page normally shows.
+                var open=GUILayoutUtility.GetRect(10,RH+S(8),GUILayout.ExpandWidth(true));
+                if(IconTextButton(new Rect(open.x+S(6),open.y+S(4),Mathf.Min(S(170),open.width-S(12)),RH),IcLeft,"전용 화면","이 페이지를 한눈에 다루는 전용 화면으로 돌아갑니다.")){pageForms.Remove(p.Id);inspectorScroll=Vector2.zero;}
+            }
             if(!WorldReady&&p.Id!="mods"&&p.Id!="overview")Help("게임을 불러오면 실행할 수 있습니다.",IcInfo);
             bool usesTarget=p.Render!=null&&p.Render.Method.Name==nameof(CtSelection);
             if(p.Id=="mods"||p.Id=="overview")p.Render?.Invoke();

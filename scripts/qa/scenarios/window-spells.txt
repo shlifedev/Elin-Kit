@@ -1,0 +1,87 @@
+# Spells and abilities window (content.magic): known list, learn and refill, cooldown, cast,
+# show-all, the abilities filter with grant and revoke, the row menu, a small window and English labels.
+# Mouse coordinates assume the 1600x900 player and the window's default place and size.
+load
+open
+wait|60
+window|content.magic|1
+wait|30
+shot|01-spellbook
+unlock
+wait|10
+do|ct.spell.learn|pc|SpHealLight|100
+do|ct.spell.learn|pc|bolt_Fire|300
+do|ct.ability.cooldown|pc|SpHealLight|5
+wait|90
+shot|02-learned
+# Select the first row (Cure Minor Wound) and clear its cooldown with the detail strip button.
+mouse|click|700|164
+wait|10
+mouse|click|870|456
+wait|60
+assert-status|재사용 대기시간 설정
+# Pick the 300% preset and refill.
+mouse|click|758|432
+wait|5
+mouse|click|873|432
+wait|60
+assert-status|주문 습득·보충
+shot|03-refilled
+# Cast at the selected tile (the player's tile): a healing spell needs a character, so the game refuses.
+mouse|click|800|456
+wait|60
+assert-status|발동 거절
+# Cast on the caster instead.
+mouse|click|725|456
+wait|5
+mouse|click|800|456
+wait|60
+assert-status|발동 처리
+shot|04-cast-self
+# Show everything learnable, then only abilities.
+mouse|click|1103|120
+wait|60
+shot|05-show-all
+mouse|click|1056|120
+wait|60
+shot|06-abilities
+# Grant the first ability not learned yet, then revoke it.
+mouse|click|700|308
+wait|10
+mouse|click|672|432
+wait|60
+assert-status|고유 전투 능력 추가
+shot|07-granted
+mouse|click|765|432
+wait|60
+assert-status|추가한 전투 능력 회수
+mouse|rclick|700|164
+wait|20
+shot|08-menu
+dismiss
+mouse|click|924|120
+wait|10
+mouse|click|1103|120
+wait|30
+# Show a spawned character's spellbook: it knows nothing, so the empty state offers "show all".
+tile|-2|0
+do|ct.actor.create|putty|1
+card|chara|putty
+mouse|click|1130|88
+wait|60
+shot|09-npc-empty
+mouse|click|720|198
+wait|60
+shot|10-npc-all
+mouse|click|1060|88
+wait|10
+mouse|click|1103|120
+wait|30
+# Shrink the window from its bottom-right grip to about 360x260.
+mouse|drag|1176|501|976|301
+wait|60
+shot|11-small
+language|EN
+wait|60
+shot|12-english-small
+state

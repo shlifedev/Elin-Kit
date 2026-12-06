@@ -1,0 +1,92 @@
+# Feats and conditions window (content.states): player feats, conditions with duration sliders,
+# show-all mode, attributes and skills, a selected NPC, English labels and a narrow window.
+# Mouse coordinates assume the 1600x900 player and the window's first placement at (623, 47).
+load
+open
+wait|60
+unlock
+wait|12
+pc
+window|content.states|1
+wait|30
+shot|01-feats-pc
+# Raise the second feat by one with its + button.
+mouse|click|1063|210
+wait|10
+assert-status|특성 레벨 설정
+shot|02-feat-raised
+# Conditions tab, with two more conditions applied through the commands.
+do|ct.states.apply|pc|ConWet|100
+do|ct.states.apply|pc|ConDrunk|200
+mouse|click|1020|133
+wait|15
+shot|03-conditions
+# Click the first duration slider near its left end, then remove the second condition.
+mouse|click|720|208
+wait|10
+assert-status|상태 지속 값 설정
+mouse|click|1063|230
+wait|10
+assert-status|지정 상태 해제
+shot|04-conditions-edited
+# Show everything that can be added, then apply "wet" from the list with its button.
+mouse|click|1030|159
+wait|15
+shot|05-conditions-all
+mouse|click|1035|392
+wait|10
+assert-status|상태 효과 적용
+shot|06-condition-applied
+# The add button opens the condition picker.
+mouse|click|955|159
+wait|10
+shot|07-picker
+dismiss
+wait|5
+mouse|click|800|133
+wait|15
+shot|08-attributes-all
+mouse|click|1030|159
+mouse|click|905|133
+wait|15
+shot|09-skills
+# Drag the first skill's number to the right: ten steps of six pixels.
+mouse|drag|1017|186|1077|186
+wait|10
+assert-status|능력치·기술 기본값 설정
+shot|10-skill-dragged
+# Feats with everything addable.
+mouse|click|683|133
+mouse|click|1030|159
+wait|15
+shot|11-feats-all
+mouse|click|1030|159
+# A selected NPC, then back to the player with the header button.
+card|chara|
+wait|20
+shot|12-npc
+# The NPC has no conditions: the empty state with its add button.
+mouse|click|1020|133
+wait|15
+shot|13-npc-no-conditions
+mouse|click|1027|86
+wait|15
+shot|14-back-to-player
+# English labels on the conditions tab.
+language|EN
+wait|30
+mouse|click|1020|133
+wait|15
+shot|15-english
+# Narrow the window with its resize grip.
+mouse|drag|1073|561|975|313
+wait|20
+shot|16-narrow
+mouse|click|670|133
+wait|15
+shot|17-narrow-feats
+# 125% interface scale.
+scale|1.25
+wait|30
+shot|18-scale125
+state

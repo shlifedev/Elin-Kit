@@ -14,11 +14,11 @@ The editor supports English, Japanese, Simplified and Traditional Chinese, Korea
 |---|---|
 | Top bar | Save protection status, dock visibility, UI scale and language |
 | Bottom edge of the map | Play, select, place, paint, erase and terrain height tools, current brush, select player and focus camera |
-| First left column | **Tools** tree and search, **Hierarchy** for characters, objects and inventory, **Cheats** for rule switches, player and party actions, combat, damage measurement, map and time tools, the test map, hidden medals and debug logs |
+| First left column | **Tools** with its categories and search, **Hierarchy** for characters, objects and inventory, **Cheats** for rule switches, player and party actions, combat, damage measurement, map and time tools, the test map, hidden medals and debug logs |
 | Second left column | **Inspector** for the selected asset, character, item or tile. You can use the map with both columns open. |
 | Bottom dock | **Assets**, **Terrain height**, **Console**, scenarios, game data, image comparison and frame times |
 
-In the Tools tree, **Workspace → Cheats** holds one entry per cheat category. Click **Cheats** to see every category in the Inspector, or a category to see only that one. The arrow left of Cheats folds the categories away. The command forms of a category stay folded under **Command forms** at the bottom of its page; use them for values the buttons do not offer or to add scenario steps.
+In the Tools panel, **Home → Cheats** holds one entry per cheat category. Click **Cheats** to see every category in the Inspector, or a category to see only that one. The arrow left of Cheats folds the categories away. The command forms of a category stay folded under **Command forms** at the bottom of its page; use them for values the buttons do not offer or to add scenario steps.
 
 Tabs have tinted backgrounds and a blue line above the active tab. They wrap when the dock gets narrow. In Japanese, the left-hand *Cheats* tab is labeled チート.
 
@@ -66,9 +66,30 @@ In a copy, use **Save sandbox** to save or restore a checkpoint or return to the
 
 ## Tools, scenarios and the console
 
-Search the **Tools** tree by action name. Run an action from its header using the arguments selected in its dropdowns, sliders and toggles. The checklist button adds a scenario step.
+The **Tools** panel has a category rail on its left: All, Favorites, Home, Items, Characters, Map, World, Base, Display and Data. Pick a category to list its pages with a short description of each; hover a row for the full text. **All** shows every page by group, as earlier versions did. Typing in the search field finds pages and actions by name in every category.
 
-**Favorites** sit at the top of the **Tools** tree. Hover a page or action and click the star at the right edge of its row, or right-click the row and choose **Add to favorites**. Click a filled star to remove it. Right-click a favorite to move it up or down. The star in a page header or action form does the same.
+Click a page to open it in the Inspector. Run an action from its header using the arguments selected in its dropdowns, sliders and toggles. The checklist button adds a scenario step.
+
+**Page views**: pages such as Home & residents, Quests, Shops, Factions & faith, Bags & equipment, Feats & conditions and Spells have a view of their own. Click the page and the Inspector shows that view, with the page name on its tab. **Command forms** in the strip above it shows the page's action forms instead, and **Page view** brings the view back. Clicking a character or item inside a view selects it in the Inspector; the back arrow on the Inspector tab returns to the page.
+
+To keep a page open while you use the Inspector for something else, click the window button in that strip, hover a page in the Tools panel and click the button at the right edge of its row, or right-click the row and choose **Open in a window**. A window can be moved by its tab, resized from its lower right corner and docked from the arrow menu in its title bar. Close it with its ×, or click it and press Esc.
+
+Some pages have a **dedicated window** that shows the whole state at once and acts on it directly. Clicking the page in the Tools panel opens it; the page's action forms stay in the Inspector for exact values and scenario steps.
+
+| Window | Page | What it does |
+|---|---|---|
+| Base management | Base → Home & residents | Base level, experience and resources with steppers, residents, policies and research; travel to a base from anywhere |
+| Quest journal | World → Quests & requests | Running quests with details, the request board with accept buttons, and the game's quest list |
+| Shops and economy | Base → Economy & shops | Merchants of the zone, their stock, restock and invest, and the zone's development |
+| Factions and guilds | World → Factions & guilds | Relation and guild contribution of every faction |
+| Faith | World → Faith & gods | Your god, prayer and piety, and conversion to another god after a confirmation |
+| Bags and equipment | Items → Inventory & equipment | Items of the player, a character or a tile; containers, equipment slots, move, equip and drop |
+| Feats and conditions | Characters → Traits & status effects | Feats, attributes, skills and conditions of the selected character or the player |
+| Spells and abilities | Characters → Spells & combat skills | Refill, cast, cooldowns and abilities of the selected character or the player |
+
+Clicking a character or item in these windows selects it in the Inspector.
+
+**Favorites** are the first category of the **Tools** panel. Hover a page or action and click the star at the right edge of its row, or right-click the row and choose **Add to favorites**. Click a filled star to remove it. Right-click a favorite to move it up or down. The star in a page header or action form does the same.
 
 In the bottom scenario tab, turn on recording to capture actions from the browser, Inspector and map tools. Each step can check for expected text in its result. Runs produce `run-*.json` reports. The **Console** shows action history and game warnings and exceptions. Select a row to expand the full message and stack trace.
 

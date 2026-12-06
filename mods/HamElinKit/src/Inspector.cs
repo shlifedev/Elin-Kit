@@ -17,6 +17,9 @@ namespace ElinDevTools {
 
         // Shows the pending value while it is being scrubbed or typed, then commits once.
         void LiveInt(string key,string label,int current,int min,int max,Action<int> commit,string tip=null,int[] quick=null) {
+            // A stored value outside the row's range (a negative attribute or feat) widens the range.
+            // Clamping it would read as an edit and commit the clamped value as soon as the row is drawn.
+            min=Mathf.Min(min,current);max=Mathf.Max(max,current);
             int shown=pendKey==key?pendValue:current;
             bool enter=Event.current.type==EventType.KeyDown&&(Event.current.keyCode==KeyCode.Return||Event.current.keyCode==KeyCode.KeypadEnter||Event.current.keyCode==KeyCode.Tab);
             int next=IntRow(label,shown,min,max,tip,quick);

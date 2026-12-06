@@ -1,8 +1,9 @@
-# Favorites in the tool tree: the empty group hint, stars added from the tree, the row menu, removal and English labels.
+# Favorites in the tools panel: the empty list hint, stars added from the list, the row menu, removal and English labels.
 load
 open
 wait|60
 tab|left|0
+nav|fav
 wait|10
 shot|80-favorites-empty
 star|editor.cheats.medals

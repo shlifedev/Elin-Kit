@@ -22,7 +22,7 @@ namespace ElinDevTools {
         // Keep the previous inspector-width JSON key when loading existing layouts.
         public float Scale, RightW=DefaultInspectorWidth, BottomH=250, IconSize=48;
         public string LanguageOverride;
-        public const float DefaultPrimaryWidth=224, DefaultInspectorWidth=340;
+        public const float DefaultPrimaryWidth=264, FormerPrimaryWidth=224, DefaultInspectorWidth=340;
         public float PrimaryWidth=DefaultPrimaryWidth, UpperShare=0.40f;
         public bool StackedSidebar;
         public Dictionary<string,PanelPosition> Panels=new Dictionary<string,PanelPosition>();
@@ -30,6 +30,12 @@ namespace ElinDevTools {
         public bool ShowLeft=true, ShowRight=true, ShowBottom=true;
         public HashSet<string> Folded=new HashSet<string>(), Unfolded=new HashSet<string>(), ClosedGroups=new HashSet<string>();
         public List<string> FavAssets=new List<string>(), RecentAssets=new List<string>();
+        // Open tool windows (panel ids) and the category selected in the tool list.
+        public HashSet<string> OpenWindows=new HashSet<string>();
+        public string ToolCategory;
+        // 2: purpose-built page views draw in the Inspector and windows float only on request.
+        // Earlier builds saved tool windows that opened by themselves; they are reset once.
+        public int WindowLayout;
     }
     public sealed partial class Lab {
         Preferences prefs=new Preferences();
@@ -56,9 +62,15 @@ namespace ElinDevTools {
             if(prefs.ClosedGroups==null) prefs.ClosedGroups=new HashSet<string>();
             if(prefs.FavAssets==null) prefs.FavAssets=new List<string>(); if(prefs.RecentAssets==null) prefs.RecentAssets=new List<string>();
             if(prefs.Panels==null)prefs.Panels=new Dictionary<string,PanelPosition>();
+            if(prefs.OpenWindows==null)prefs.OpenWindows=new HashSet<string>();
+            if(prefs.WindowLayout<2) {
+                foreach(string key in prefs.Panels.Keys.Where(k=>k.StartsWith("win:")).ToList())prefs.Panels.Remove(key);
+                prefs.OpenWindows.Clear();prefs.WindowLayout=2;
+            }
             if(prefs.ActivePanels==null)prefs.ActivePanels=new Dictionary<string,string>();
             if(KitLanguage.Find(prefs.LanguageOverride)==null)prefs.LanguageOverride=null;
-            if(prefs.PrimaryWidth<=0)prefs.PrimaryWidth=Preferences.DefaultPrimaryWidth;
+            // A workspace still at the former default width gets room for the category rail of the tools panel.
+            if(prefs.PrimaryWidth<=0||prefs.PrimaryWidth==Preferences.FormerPrimaryWidth)prefs.PrimaryWidth=Preferences.DefaultPrimaryWidth;
             if(prefs.RightW<=0) prefs.RightW=Preferences.DefaultInspectorWidth; if(prefs.BottomH<=0) prefs.BottomH=250; if(prefs.IconSize<20) prefs.IconSize=48;
         }
         void SavePreferences() { try{AtomicText(PrefFile,JsonConvert.SerializeObject(prefs,Formatting.Indented));}catch(Exception ex){Note(ex.Message);} }

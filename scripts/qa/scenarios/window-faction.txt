@@ -1,0 +1,59 @@
+# Purpose-built windows for factions and guilds (world.faction) and faith (world.faith).
+# The fixture party is in Palmia and has joined no guild, so the contribution controls show
+# their disabled state; world.faction.contribution would be rejected for every guild.
+# Mouse coordinates assume the 1600x900 player and the window's first, cascaded position.
+load
+open
+wait|60
+unlock
+wait|10
+# Factions: the table, then relation changes through the registered command.
+window|world.faction|1
+wait|30
+shot|01-faction-ko
+do|world.faction.affinity|guild_fighter|150
+wait|30
+# The +10 stepper of the selected row (the thieves' guild) in the detail strip.
+mouse|click|1114|380
+wait|20
+state
+assert-status|우호도 60
+shot|02-faction-after-affinity
+do|world.faction.affinity|guild_thief|-300
+wait|30
+state
+# Shrink the window with its resize grip to about 360x260.
+mouse|drag|1173|443|973|303
+wait|30
+shot|03-faction-narrow
+window|world.faction|0
+wait|10
+# Faith: god cards, the current god highlighted, prayer and conversion.
+window|world.faith|1
+wait|30
+shot|04-faith-ko
+do|world.faith.pray
+wait|30
+state
+# The convert button of the third card opens the confirmation dialog.
+mouse|click|1199|192
+wait|20
+shot|05-faith-convert-dialog
+dismiss
+wait|5
+do|world.faith.join|wind
+wait|40
+shot|06-faith-after-join
+state
+# English labels, then the faith window narrowed.
+language|EN
+wait|40
+shot|07-faith-en
+mouse|drag|1233|533|973|303
+wait|30
+shot|08-faith-narrow-en
+window|world.faith|0
+window|world.faction|1
+wait|30
+shot|09-faction-narrow-en
+state

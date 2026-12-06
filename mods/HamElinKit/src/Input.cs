@@ -177,6 +177,18 @@ namespace ElinDevTools {
         void ReleaseInput() {
             if(inputHeld) { Input.imeCompositionMode=savedIme; inputHeld=false; }
         }
+        // Esc unwinds editor state one step at a time and only reaches the game when nothing was left to cancel.
+        bool CancelOne(bool typing) {
+            if(dialog!=null) dialog=null;
+            else if(popup!=null) ClosePopup();
+            else if(dockDrag!=null) CancelDockDrag();
+            else if(dragAsset!=null) dragAsset=null;
+            else if(typing) GUIUtility.keyboardControl=0;
+            else if(CloseFocusedWindow()) {}
+            else if(tool==Tool.Place || tool==Tool.Paint || tool==Tool.Erase || tool==Tool.Terrain) tool=Tool.Select;
+            else return false;
+            return true;
+        }
         void TickInput() {
             if(Time.frameCount>=nextMenuCheck) {
                 nextMenuCheck=Time.frameCount+60; RefreshMenuKey();
@@ -193,16 +205,7 @@ namespace ElinDevTools {
             if(!assigning && !typing && !EInput.isInputFieldActive && Time.frameCount>swallowThrough && menuKey!=KeyCode.None && Input.GetKeyDown(menuKey) && string.IsNullOrEmpty(Input.compositionString) && !modifier) {
                 if(visible || (!EInput.isInputFieldActive && KeyFree(menuKey))) SetVisible(!visible);
             } else if(visible && Input.GetKeyDown(KeyCode.Escape) && string.IsNullOrEmpty(Input.compositionString)) {
-                // Esc unwinds editor state first and only reaches the game when nothing was left to cancel.
-                bool handled=true;
-                if(dialog!=null) dialog=null;
-                else if(popup!=null) ClosePopup();
-                else if(dockDrag!=null) CancelDockDrag();
-                else if(dragAsset!=null) dragAsset=null;
-                else if(typing) GUIUtility.keyboardControl=0;
-                else if(tool==Tool.Place || tool==Tool.Paint || tool==Tool.Erase || tool==Tool.Terrain) tool=Tool.Select;
-                else handled=false;
-                if(handled) { swallowThrough=Time.frameCount+1; guiKeyboard=0; typing=false; }
+                if(CancelOne(typing)) { swallowThrough=Time.frameCount+1; guiKeyboard=0; typing=false; }
             }
             if(!visible) { capFull=capMouse=gameUi=false; if(inputHeld) ReleaseInput(); return; }
             var m=GuiMouse();

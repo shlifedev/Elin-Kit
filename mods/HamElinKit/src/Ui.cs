@@ -293,6 +293,23 @@ namespace ElinDevTools {
             }
             fitCache[key]=result;return result;
         }
+        // Wrapped text cut to a number of lines, ending in an ellipsis. Returns display text; draw it with DrawLiteral.
+        string FitLines(string text,GUIStyle style,float width,int lines) {
+            text=KitText.Display(text);
+            if(string.IsNullOrEmpty(text))return "";
+            string key="L"+lines+"|"+style.fontSize+"|"+(int)width+"|"+text;
+            if(fitCache.TryGetValue(key,out var hit))return hit;
+            if(fitCache.Count>6000)fitCache.Clear();
+            // Measured, because line spacing differs between the fonts of each language.
+            float max=style.CalcHeight(new GUIContent(string.Join("\n",Enumerable.Repeat("Ag",lines))),width)+1;
+            string result=text;
+            if(style.CalcHeight(new GUIContent(text),width)>max) {
+                int lo=1,hi=text.Length-1;
+                while(lo<hi){int mid=(lo+hi+1)/2;if(style.CalcHeight(new GUIContent(text.Substring(0,mid).TrimEnd()+"…"),width)<=max)lo=mid;else hi=mid-1;}
+                result=text.Substring(0,lo).TrimEnd()+"…";
+            }
+            fitCache[key]=result;return result;
+        }
 
         // ── pointer helpers ──
         bool inWindow;

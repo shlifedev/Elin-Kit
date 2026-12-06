@@ -17,6 +17,9 @@ namespace ElinDevTools {
             internal Action<Rect> Draw;
             internal Color TabColor;
             internal Rect TabBounds;
+            // Window: a closable tool window (Windows.cs), hidden until opened.
+            internal bool Window;
+            internal float DefaultW,DefaultH;
         }
         static readonly Color32[] tabColors={
             new Color32(48,58,70,255),new Color32(48,65,57,255),new Color32(67,52,66,255),
@@ -46,7 +49,7 @@ namespace ElinDevTools {
             void Add(string id,string title,string icon,Dock home,Action<Rect> draw) {
                 panels.Add(new Panel{Id=id,Title=title,Icon=icon,Home=home,Draw=draw,TabColor=tabColors[panels.Count%tabColors.Length]});
             }
-            Add("tools","도구",IcList,Dock.Primary,DrawToolTree);
+            Add("tools","도구",IcList,Dock.Primary,DrawTools);
             Add("hierarchy","계층",IcLayers,Dock.Primary,DrawHierarchy);
             Add("cheats","치트",IcBolt,Dock.Primary,DrawCheats);
             Add("inspector","인스펙터",IcInfo,Dock.Secondary,DrawInspector);
@@ -56,7 +59,15 @@ namespace ElinDevTools {
             AddWide(pages.First(p=>p.Id==HeightPage));
             Add("console","콘솔",IcList,Dock.Bottom,DrawConsole);
             foreach(var page in pages.Where(p=>p.Wide&&p.Id!=HeightPage))AddWide(page);
+            foreach(var page in pages.Where(CanOpenWindow)) {
+                var owner=page;
+                panels.Add(new Panel{Id=WinId(owner.Id),Title=owner.Title,Icon=owner.Icon,Home=Dock.Floating,Window=true,DefaultW=owner.WindowW,DefaultH=owner.WindowH,
+                    Draw=r=>DrawWindowBody(owner,r),TabColor=tabColors[panels.Count%tabColors.Length]});
+            }
         }
+        bool PanelShown(Panel p)=>!p.Window||prefs.OpenWindows.Contains(p.Id);
+        // The Inspector tab takes the title of the page it shows.
+        string PanelTitle(Panel p)=>p.Id=="inspector"&&sel.Kind==SelKind.Page?pages.FirstOrDefault(x=>x.Id==sel.Page)?.Title??p.Title:p.Title;
         Panel PanelById(string id)=>panels.First(p=>p.Id==id);
         PanelPosition Position(Panel p) {
             if(!prefs.Panels.TryGetValue(p.Id,out var pos)||pos==null||!Enum.IsDefined(typeof(Dock),pos.Dock))
@@ -65,8 +76,9 @@ namespace ElinDevTools {
         }
         void ShowPanel(string id) {
             var p=PanelById(id);
+            if(p.Window&&prefs.OpenWindows.Add(p.Id)){PlaceWindow(p);MarkPrefs();}
             var host=Position(p).Dock;
-            if(host==Dock.Floating){raiseFloat=p;return;}
+            if(host==Dock.Floating){raiseFloat=focusFloat=p;return;}
             string key=DockKey(host);
             bool visible=host==Dock.Primary?prefs.ShowLeft:host==Dock.Secondary?prefs.ShowRight:prefs.ShowBottom;
             if(visible && prefs.ActivePanels.TryGetValue(key,out var active) && active==id)return;
@@ -78,6 +90,7 @@ namespace ElinDevTools {
         }
         bool IsPanelVisible(string id) {
             var p=PanelById(id);
+            if(!PanelShown(p))return false;
             var host=Position(p).Dock;
             return host==Dock.Floating || (current[(int)host]==p && HostRect(host).width>0);
         }
@@ -96,7 +109,7 @@ namespace ElinDevTools {
             ShowPanel(p.Id);MarkPrefs();
         }
         void ResetDockLayout() {
-            prefs.Panels.Clear();prefs.ActivePanels.Clear();floats.Clear();raiseFloat=null;
+            prefs.Panels.Clear();prefs.ActivePanels.Clear();prefs.OpenWindows.Clear();floats.Clear();raiseFloat=null;
             prefs.PrimaryWidth=Preferences.DefaultPrimaryWidth;prefs.RightW=Preferences.DefaultInspectorWidth;
             prefs.StackedSidebar=false;prefs.UpperShare=.40f;prefs.BottomH=250;
             prefs.ShowLeft=prefs.ShowRight=prefs.ShowBottom=true;
@@ -104,8 +117,9 @@ namespace ElinDevTools {
         }
         void CollectPanels() {
             foreach(var group in groups)group.Clear();
-            floats.RemoveAll(p=>Position(p).Dock!=Dock.Floating);
+            floats.RemoveAll(p=>Position(p).Dock!=Dock.Floating||!PanelShown(p));
             foreach(var p in panels) {
+                if(!PanelShown(p))continue;
                 var host=Position(p).Dock;
                 if(host!=Dock.Floating)groups[(int)host].Add(p);
                 else if(!floats.Contains(p))floats.Add(p);
@@ -203,7 +217,7 @@ namespace ElinDevTools {
             var e=Event.current;
             var type=e.type;
             var under=FloatAt(e.mousePosition);
-            if(type==EventType.MouseDown){pointerHeld=true;pointerOwner=under;if(under!=null)raiseFloat=under;}
+            if(type==EventType.MouseDown){pointerHeld=true;pointerOwner=focusFloat=under;if(under!=null)raiseFloat=under;}
             var owner=pointerHeld?pointerOwner:under;
             bool pointer=e.isMouse||type==EventType.ScrollWheel;
             bool blockBase=pointer && (owner!=null || PopupOpen);
@@ -234,6 +248,10 @@ namespace ElinDevTools {
             var bar=new Rect(r.x+1,r.y+1,r.width-2,head);
             Fill(bar,kDark);
             var menu=new Rect(bar.xMax-S(23),bar.y,S(23),head);
+            if(active.Window) {
+                var close=menu;menu=new Rect(close.x-S(23),bar.y,S(23),head);
+                if(IconButton(close,IcClose,"×","창 닫기")){prefs.OpenWindows.Remove(active.Id);MarkPrefs();}
+            }
             if(IconButton(menu,IcDown,"▾","탭 선택 · 도킹 위치"))PanelMenu(active,tabs,new Vector2(menu.x,menu.yMax));
             float end=menu.x;
             if(active.Id=="inspector" && selBack.Count>0) {
@@ -252,7 +270,7 @@ namespace ElinDevTools {
             float x=bar.x,y=bar.y;
             for(int i=0;i<count;i++) {
                 var p=tabs==null?active:tabs[i];
-                float textWidth=TextWidth(p.Title,sTab);
+                float textWidth=TextWidth(PanelTitle(p),sTab);
                 float iconWidth=hasIcons?S(20):0;
                 float width=Mathf.Min(Mathf.Ceil(textWidth)+iconWidth+S(2),cap);
                 if(x>bar.x && x+width>end) {
@@ -287,12 +305,12 @@ namespace ElinDevTools {
             Color ink=selected||hot?(Color)kBright:(Color)kText;
             if(iconWidth>0)Glyph(new Rect(tab.x+S(3),tab.y,S(16),tab.height),p.Icon,ink);
             var label=new Rect(tab.x+iconWidth,tab.y,Mathf.Max(0,face.width-iconWidth),tab.height);
-            DrawName(label,KitText.Display(p.Title),sTab,ink);
+            DrawName(label,KitText.Display(PanelTitle(p)),sTab,ink);
         }
         void PanelMenu(Panel p,List<Panel> tabs,Vector2 at) {
             var items=new List<MenuItem>();
             if(tabs!=null && tabs.Count>1) {
-                foreach(var item in tabs)items.Add(new MenuItem(item.Icon,item.Title,()=>ShowPanel(item.Id)){Checked=item==p});
+                foreach(var item in tabs)items.Add(new MenuItem(item.Icon,PanelTitle(item),()=>ShowPanel(item.Id)){Checked=item==p});
                 items.Add(MenuItem.Line);
             }
             for(int i=0;i<4;i++) {
@@ -306,7 +324,7 @@ namespace ElinDevTools {
             OpenMenu(at,items);
         }
         void TabInput(Panel p,Rect tab,Rect frame,List<Panel> tabs) {
-            Tip(tab,p.Title+" · 끌어서 분리하거나 도킹 · 우클릭으로 위치 선택");
+            Tip(tab,PanelTitle(p)+" · 끌어서 분리하거나 도킹 · 우클릭으로 위치 선택");
             if(Pressed(tab,1)){PanelMenu(p,tabs,Event.current.mousePosition);return;}
             if(!Pressed(tab))return;
             ShowPanel(p.Id);BeginTabDrag(p,frame);

@@ -1,0 +1,58 @@
+# Shops and economy window (world.trade). Needs a save with the party in a town with merchants,
+# such as the Palmia fixture. Mouse coordinates assume the default 1600x900 player and the
+# window's default place and size (720x470 at 100%).
+load
+open
+wait|60
+unlock
+wait|10
+window|world.trade|1
+wait|40
+shot|01-trade-ko
+# Second merchant row: selects it in the Inspector and shows its stock.
+mouse|click|720|188
+wait|20
+state
+shot|02-second-merchant
+# Grid view of the stock.
+mouse|click|1325|181
+wait|20
+shot|03-grid
+# Restock through the window's button (world.trade.restock).
+mouse|click|920|181
+wait|30
+assert-status|판매 재고 갱신
+shot|04-restocked
+# Development +10 through the header stepper (world.trade.development).
+mouse|click|876|107
+wait|20
+assert-status|발전도
+do|world.trade.region
+mouse|click|1310|181
+wait|20
+shot|05-development-list
+# Narrow window (about 360x260): drag the grip in the bottom right corner.
+mouse|drag|1332|510|972|300
+wait|30
+shot|06-narrow
+language|EN
+wait|40
+shot|07-english-narrow
+mouse|drag|972|300|1332|510
+wait|30
+shot|08-english
+scale|1.25
+wait|40
+shot|09-english-125
+scale|1
+wait|30
+# A zone without merchants shows the empty state.
+zone|cave_puppy
+wait|60
+window|world.trade|1
+wait|30
+shot|10-empty-en
+language|KR
+wait|40
+shot|11-empty-ko
+state
