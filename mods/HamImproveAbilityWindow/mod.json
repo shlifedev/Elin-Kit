@@ -1,0 +1,11 @@
+{
+  "name": "Ham Improve Ability Window",
+  "version": "1.0",
+  "assembly": "HamImproveAbilityWindow",
+  "namespace": "HamImproveAbilityWindow",
+  "resourcePrefix": "HamImproveAbilityWindow",
+  "packageFolder": "HamImproveAbilityWindow",
+  "packageFiles": ["package.xml", "USAGE.md"],
+  "workshopItemId": "",
+  "shared": []
+}

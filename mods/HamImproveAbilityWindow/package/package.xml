@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Meta>
+  <title>Ham Improve Ability Window</title>
+  <id>HamImproveAbilityWindow</id>
+  <author>HolyHamster</author>
+  <version>0.23.362</version>
+  <loadPriority>100</loadPriority>
+  <tags>Utility,QoL,UI</tags>
+  <description>Press K to open a large ability window in the middle of the screen. See every spell and ability you know, read its description, use it, and put it on the hotbar with a number key.
+
+[h2]One window for your abilities[/h2]
+[list]
+[*]Spells and abilities in large icons, or as a sortable list with level, cost and stock
+[*]The game's own description of the selected ability, with its cost and power
+[*]The ability widget's categories and favorites, plus search by name
+[*]Use an ability with Enter, a double click or a right click, then pick a target as usual
+[/list]
+
+[h2]Hotbar[/h2]
+[list]
+[*]Select an ability and press 1-9 or 0 to put it on that hotbar slot
+[*]Press the same key again to take it off
+[*]The window shows which slot already holds each ability
+[/list]
+
+[h2]Abilities from mods[/h2]
+[list]
+[*]Abilities that other mods add carry a colored tag with the mod's initials
+[*]The window groups them under the mod's name and has a Mod tab
+[*]The description names the mod the ability comes from
+[/list]
+
+[hr][/hr]
+[b]Languages[/b]: English, Japanese, Simplified Chinese, Traditional Chinese, Korean, German, Spanish, French, Brazilian Portuguese, Russian, Turkish, Vietnamese (follows your game language)
+[b]Open[/b]: K (change it in BepInEx/config/ham.elin.improveabilitywindow.cfg)
+[b]Tested with[/b]: Elin EA 23.362 Patch 1</description>
+</Meta>

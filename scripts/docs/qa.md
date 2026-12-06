@@ -138,6 +138,47 @@ Ham Smart Crafting steps, each written as `call|HamSmartAbilities.Automation|Run
 
 The scenario needs a save with an owned base, because abilities do not work on the world map. Crafting and processing advance in this scenario without `capture|1`.
 
+Ham Improve Ability Window is tested with Ham Smart Crafting beside it, which supplies a mod ability for the source tag. Pass both names through `pwsh -Command`, so that the comma reaches the script as a list:
+
+```powershell
+pwsh scripts/Build.ps1 -Mod HamSmartAbilities
+pwsh scripts/Build.ps1 -Mod HamImproveAbilityWindow
+pwsh -NoProfile -Command "& ./scripts/qa/UiShots.ps1 -Script scripts/qa/scenarios/ability-window.txt -ExtraMod HamImproveAbilityWindow,HamSmartAbilities -Keep"
+```
+
+Its steps, each written as `call|HamImproveAbilityWindow.Automation|Run|<step>`. The first group works with the window closed; the second needs it open.
+
+| Step | Effect |
+|---|---|
+| `prefabs` | Report the parts borrowed from the game's prefabs. Fails when one is missing. |
+| `open`, `close`, `toggle` | Open or close the window directly, or do what the toggle key does. `open` fails when the window may not open now. |
+| `expect-open`, `expect-closed` | Fail unless the window is open, or closed. |
+| `origins`, `expect-origin\|alias\|title` | List the abilities that come from mods, or fail unless that element row comes from the titled source (`Elin` for the game). |
+| `grant\|n` | Teach the character up to n spells and n abilities it lacks, so the shots show a full window. `grant\|999` teaches every one of the game, about 410. |
+| `icon\|size`, `time` | Set the icon size as the slider does (36 to 96), or measure a full redraw of the list in milliseconds. |
+| `belt`, `expect-slot\|alias\|key`, `expect-belt\|key\|alias` | Log what each hot bar slot holds, fail unless the ability is on that key (`none` for not on the bar), or fail unless that key's slot holds the ability, a thing id or nothing (`-`). |
+| `bars`, `bar-on\|id`, `expect-bar\|alias` | List the game's widgets and mark the hot bars the player can fill, show a widget the save has off, or fail unless one of those hot bars holds the ability. |
+| `picked` | Fail if anything of a drag is left: an ability at the pointer, the game's register layer or the drag icon. |
+| `layers`, `expect-layer\|TypeName` | Log the open game windows, the held hot item and whether the character is idle, or fail unless a window of that type is open. |
+| `state`, `expect\|text` | Log the tab, view, counts, selection and status line, or fail unless that text contains the given text. |
+| `tab\|id`, `next-tab`, `view\|grid`, `view\|list`, `sort\|key`, `search\|text` | Change the tab (`all`, `attack`, `defense`, `util`, `ability`, `favAbility`, `mod`), the view, the sort column (`name`, `lv`, `cost`, `stock`, `source`) or the search text. |
+| `select\|alias`, `select-first` | Select an ability. |
+| `press\|KeyCode` | Press a key of the window, such as `Alpha8`, `Return`, `F`, `PageDown` or `DownArrow`. |
+| `slot\|key`, `fav`, `use\|alias` | Put the selection on a hot bar key, toggle its favorite star, or use an ability. |
+| `right\|alias`, `right\|` | Right-click that ability's card, or the paper. |
+| `drag\|alias`, `drop\|key`, `drop\|bar`, `drop\|` | Pick an ability up as a drag from its card does, then release it on the slot of that number key, on the first free slot of a hot bar the player can fill, or on nothing. |
+| `back` | Do what Esc does. |
+| `dump\|name\|depth` | Write the window's UI hierarchy to `HamImproveAbilityWindow/<name>.txt` in the run folder. |
+
+| Scenario | Coverage |
+|---|---|
+| `ability-window.txt` | Borrowed parts, the source of a mod ability and of game abilities, opening with the toggle, arrow and tab keys, the Mod tab, the list view and its sort, hot bar keys including a slot that holds a tool, dragging an ability onto a slot of the bottom bar, onto a tool, onto nothing and onto a hot bar of the player's own, closing the window during a drag, favorites, search by mod title, Esc, using an ability with Enter and with a right-click, refusing to open over another window, and English labels |
+
+The scenario needs a save with an owned base, an axe on hot bar slot 1 and a hot bar of the player's own (`WidgetHotbarEx5`) with a free slot. Two rules for scenarios of this kind:
+
+- Posted key messages (`key|vk`) reach the isolated player only while its window has focus, which it does not have. Drive keys through the mod's own handlers (`toggle`, `press`, `back`) and check the physical keys in a live game.
+- `close-layer` closes the game's UI root when no window is open, and every later frame then throws in `UI.OnUpdate`. Confirm a window is open first, for example with `expect-layer`.
+
 ## Limits and screenshot review
 
 - Synthetic mouse messages reach IMGUI but do not move `Input.mousePosition`. Verify physical hover, tile hit testing, map drop targets, clicks through to game windows, and the transition between docks and the viewport in a live game. `act` supplies a tile directly.

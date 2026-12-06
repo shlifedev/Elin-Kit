@@ -1,0 +1,4 @@
+{
+  "about": "Named game members used by Harmony patches and reflection. Update this manifest when a target changes. scripts/ApiCheck.ps1 verifies member names, named patch parameters (params), and single-overload lookups (unique). This mod has no Harmony patches and no reflection; prefab and child names it reads are listed in AGENTS.md.",
+  "entries": []
+}
