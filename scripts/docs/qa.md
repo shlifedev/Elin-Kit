@@ -23,6 +23,7 @@ Files under `scripts/qa/scenarios/` contain one step per line. A pipe separates 
 |---|---|
 | `load` | Load the save copy and wait for the world. |
 | `wait\|frames` | Wait the specified frame count. Allow 20–60 frames for images. |
+| `stay` | End the script and leave the player open for hand testing. Used by `scripts/qa/Play.ps1`. |
 | `shot\|name` | Capture `name.png`. |
 | `mouse\|click\|x\|y`, `rclick`, `dbl`, `move`, `drag\|x1\|y1\|x2\|y2` | Send mouse messages using player-window coordinates. |
 | `key\|virtualKeyCode` | Send key-down and key-up messages. |
@@ -138,12 +139,117 @@ Ham Smart Crafting steps, each written as `call|HamSmartAbilities.Automation|Run
 
 The scenario needs a save with an owned base, because abilities do not work on the world map. Crafting and processing advance in this scenario without `capture|1`.
 
+Ham Ability Window+ is tested with Ham Smart Crafting beside it, which supplies a mod ability for the source tag. Pass both names through `pwsh -Command`, so that the comma reaches the script as a list:
+
+```powershell
+pwsh scripts/Build.ps1 -Mod HamSmartAbilities
+pwsh scripts/Build.ps1 -Mod HamImproveAbilityWindow
+pwsh -NoProfile -Command "& ./scripts/qa/UiShots.ps1 -Script scripts/qa/scenarios/ability-window.txt -ExtraMod HamImproveAbilityWindow,HamSmartAbilities -Keep"
+```
+
+Its steps, each written as `call|HamImproveAbilityWindow.Automation|Run|<step>`. The first group works with the window closed; the second needs it open.
+
+| Step | Effect |
+|---|---|
+| `prefabs` | Report the parts borrowed from the game's prefabs. Fails when one is missing. |
+| `open`, `close`, `toggle` | Open or close the window directly, or do what the toggle key does. `open` fails when the window may not open now. |
+| `expect-open`, `expect-closed` | Fail unless the window is open, or closed. |
+| `origins`, `expect-origin\|alias\|title` | List the abilities that come from mods, or fail unless that element row comes from the titled source (`Elin` for the game). |
+| `grant\|n` | Teach the character up to n spells and n abilities it lacks, so the shots show a full window. `grant\|999` teaches every one of the game, about 410. |
+| `icon\|size`, `time` | Set the icon size as the slider does (36 to 96), or measure a full redraw of the list in milliseconds. |
+| `belt`, `expect-slot\|alias\|key`, `expect-belt\|key\|alias` | Log what each hot bar slot holds, fail unless the ability is on that key (`none` for not on the bar), or fail unless that key's slot holds the ability, a thing id or nothing (`-`). |
+| `bars`, `bar-on\|id`, `expect-bar\|alias` | List the game's widgets and mark the hot bars the player can fill, show a widget the save has off, or fail unless one of those hot bars holds the ability. |
+| `picked` | Fail if anything of a drag is left: an ability at the pointer, the game's register layer or the drag icon. |
+| `layers`, `expect-layer\|TypeName` | Log the open game windows, the held hot item and whether the character is idle, or fail unless a window of that type is open. |
+| `state`, `expect\|text` | Log the tab, view, counts, selection and status line, or fail unless that text contains the given text. |
+| `tab\|id`, `next-tab`, `view\|grid`, `view\|list`, `sort\|key`, `search\|text` | Change the tab (`all`, `attack`, `defense`, `util`, `ability`, `favAbility`, `mod`), the view, the sort column (`name`, `lv`, `cost`, `stock`, `source`) or the search text. |
+| `select\|alias`, `select-first` | Select an ability. |
+| `press\|KeyCode` | Press a key of the window, such as `Alpha8`, `Return`, `F`, `PageDown` or `DownArrow`. |
+| `slot\|key`, `fav`, `use\|alias` | Put the selection on a hot bar key, toggle its favorite star, or use an ability. |
+| `right\|alias`, `right\|` | Right-click that ability's card, or the paper. |
+| `drag\|alias`, `drop\|key`, `drop\|bar`, `drop\|` | Pick an ability up as a drag from its card does, then release it on the slot of that number key, on the first free slot of a hot bar the player can fill, or on nothing. |
+| `back` | Do what Esc does. |
+| `dump\|name\|depth` | Write the window's UI hierarchy to `HamImproveAbilityWindow/<name>.txt` in the run folder. |
+
+| Scenario | Coverage |
+|---|---|
+| `ability-window.txt` | Borrowed parts, the source of a mod ability and of game abilities, opening with the toggle, arrow and tab keys, the Mod tab, the list view and its sort, hot bar keys including a slot that holds a tool, dragging an ability onto a slot of the bottom bar, onto a tool, onto nothing and onto a hot bar of the player's own, closing the window during a drag, favorites, search by mod title, Esc, using an ability with Enter and with a right-click, refusing to open over another window, and English labels |
+
+The scenario needs a save with an owned base, an axe on hot bar slot 1 and a hot bar of the player's own (`WidgetHotbarEx5`) with a free slot. Two rules for scenarios of this kind:
+
+- Posted key messages (`key|vk`) reach the isolated player only while its window has focus, which it does not have. Drive keys through the mod's own handlers (`toggle`, `press`, `back`) and check the physical keys in a live game.
+- `close-layer` closes the game's UI root when no window is open, and every later frame then throws in `UI.OnUpdate`. Confirm a window is open first, for example with `expect-layer`.
+
+Ham Auto steps, each written as `call|HamAuto.Automation|Run|<step>`:
+
+| Step | Effect |
+|---|---|
+| `center`, `fit` | Move the character to the middle of the map, or give it full health, mana and stamina and no hunger. A zone is entered at its edge, where a test site would fall outside the playable area, and the newest save can hold a tired character. Start every scenario with both. |
+| `scripted`, `tidy` | Keep the real keyboard and pointer of the machine from stopping a job or moving an area corner; make exploring leave alone every item that lies on the map of the save, loose or in a container. Use `scripted` in every unattended scenario and never in the setup of a hand test. |
+| `hold\|thingId\|count`, `hold\|none` | Put a tool or an item in the character's hand, adding it to the bag first if needed, or empty the hand. |
+| `site\|dx\|dz` | Set the origin of the following steps, relative to the character. |
+| `walls\|dx\|dz\|width\|depth\|material\|built` | Build a block of walls next to the character and make it the current site. `built` 1 marks the walls as placed by the player. |
+| `mine\|dx\|dz\|armed` | Start mining a wall of the site as a click does, with the hold key down (1) or up (0). Fails when the game refuses the act, for example without a path. |
+| `count-walls\|dx\|dz\|width\|depth`, `expect-walls\|dx\|dz\|width\|depth\|count` | Count the walls left in a rectangle of the site, or fail unless the count matches. A failure lists why each remaining wall is not a target. |
+| `plants\|dx\|dz\|width`, `harvest\|dx\|armed`, `expect-plants\|width\|count` | Put a row of weeds next to the character, start harvesting one, or fail unless that many are left. |
+| `trees\|dx\|dz\|width`, `expect-objs\|width\|count` | Put a row of young trees of two species in turn next to the character, or fail unless that many map objects of any kind are left in the row. |
+| `soil\|dx\|dz\|width\|depth\|field`, `expect-fields\|dx\|dz\|width\|depth\|count` | Clear a rectangle and lay soil on it (or plowed ground with `field`) and make it the site, or fail unless that many tiles of a rectangle are plowed. |
+| `expect-things\|dx\|dz\|width\|depth\|thingId\|count` | Fail unless that many things with this id are in a rectangle of the site. |
+| `area\|dx0\|dz0\|dx1\|dz1`, `expect-area\|targets\|protected`, `area-confirm`, `area-cancel` | Mark the two corners of an area in the site as the area key and a click do, check its counts, and start or cancel it as the second click or Esc does. |
+| `drop\|dx\|dz\|thingId\|count`, `chest\|dx\|dz\|thingId\|lock`, `hostile\|dx\|dz\|charaId\|aggro` | Put a loose item, a container with one item or a hostile creature with 1 HP next to the character. With `aggro` the creature is after the character from the start; without it the allies of the save may kill it before it notices anyone. |
+| `expect-fights\|minimum` | Fail unless repeat and area jobs have started that many fights since the game started. |
+| `have\|thingId`, `expect-have\|thingId\|minimum`, `expect-living\|charaId\|count` | Log how many the character carries, or fail unless it carries that many or that many of the creature are alive. |
+| `fog\|radius\|outer`, `unseen`, `away\|0·1`, `hurt\|percent` | Forget the map in a ring around the character and let exploring treat the map as one with fog; log the open tiles not seen; let exploring treat the player's land as away from home, where containers count; set health to a share of its maximum. |
+| `explore`, `explore-mode`, `pickup`, `stairs\|up` | Press the explore key, the mode key, the pickup key or a stairs key. |
+| `keys`, `expect-keys\|text`, `growth\|dx\|dz`, `hooks` | Log the key guide or fail unless it contains the text, log the growth text of a tile, or fail when a Harmony hook did not apply. |
+| `system-menu` | Open the game's Esc menu and unfold Ham > Auto Explore & Work in it. Fails when the entry is missing. |
+| `menu-pop\|label`, `menu-click\|text` | After `system-menu`: unfold the submenu with this label, such as another Ham mod's, or press the entry whose label starts with the text, in any submenu. |
+| `expect-ui\|text` | Fail unless the line about the interface contains the text: `menu=open` or `closed`, `top=<type of the top window>` and `key-dialog=open` or `closed` for Ham Auto's own key dialog. |
+| `held\|LeftShift,LeftControl`, `held\|off`, `tap\|LeftShift` | Take modifier keys as held, or press and release a key in Ham Auto's key dialog. A test window gets letter keys from the `key` step and does not get the state of Shift, Ctrl and Alt. |
+| `stop`, `disarm` | Request a stop as a click or Esc does, or release the simulated hold key. |
+| `config\|name\|value` | Change a setting for the run by its key in the config file, such as `Explore.Fight`. The short names `range`, `stamina`, `protect` and `danger` also work. |
+| `state`, `expect\|text` | Log the job state (`running repeat`, `running area`, `running explore` or `idle last=<reason>`), or fail unless it contains the text. |
+| `status`, `expect-status\|text` | Log the cue beside the pointer or the line on the progress gauge, whichever is on screen, or fail unless it contains the text. |
+| `aim\|dx`, `aim\|off` | Point at a tile of the site with the repeat armed, as the pointer and the hold key do, so the cue and the marked targets show. `off` ends it. |
+| `ui-dump` | Log where the game draws its act hints at the pointer and its progress gauge, with fonts and sizes. The cues of the mod are laid out from these, so compare after a game update. |
+| `summary`, `expect-summary\|text` | Log the line the last job left when it stopped, or fail unless it contains the text. The screen shows that line for a few seconds only. |
+
+Run the scenarios with `-ExtraMod HamAuto -OnlyRepoMods`.
+
+| Scenario | Coverage |
+|---|---|
+| `ham-auto.txt` | One wall mined without the hold key, a site mined to the end with it, walls built by the player left standing, a stop request, the stop at low stamina and a row of plants harvested within a short range |
+| `ham-auto-area.txt` | The hooks and the key guide, a mining area with a protected row, the same area with protection off, an area without targets, plowing a rectangle, sowing until the seeds run out, harvesting an area by hand, the growth text and the settings menu |
+| `ham-auto-explore.txt` | Pickup off and on, a container, exploring a ring of fog, a fight, the stop for an enemy with fighting off, resting at low health, the stop at very low health, the stairs key without stairs and the mode key |
+| `ham-auto-keys.txt` | The settings in the Esc menu, the key dialog with its two buttons, a combination with Shift, Cancel keeping the key, a held key taking a modifier, and a plain key |
+| `ham-menu.txt` | The Ham submenu with every mod in it: run with `-ExtraMod HamAuto,HamSmartAbilities,HamImproveAbilityWindow -OnlyRepoMods`. The switches of Ham Smart Crafting, the ability window opened from the menu and its key changed in the key dialog, and Elin Kit opened from the menu. In some runs the test window gets none of the key messages of the `key` step, and every step after a key dialog fails; run it again |
+
+## Run only the mods of this repository
+
+The isolated player loads every Workshop mod the installed game subscribes to, because Workshop packages come from the Steam folder. `UiShots.ps1 -OnlyRepoMods` switches them off: the player copy gets its own `loadorder.txt` that disables every Workshop package, and local packages other than the game's built-in ones are not linked. Elin Kit and the `-ExtraMod` mods still load. `-KeepMod <packageId>` keeps Workshop packages on, by default the Korean language mod. The installed game's `loadorder.txt` is not changed. Use this for a mod that other installed mods would interfere with, such as Ham Auto beside the Workshop automation mods.
+
+A save that used the disabled mods shows the game's missing-mod warning on load. The harness dismisses it.
+
+## Play a build by hand
+
+`scripts/qa/Play.ps1` opens the isolated player in a normal window and leaves it open, so a build can be tried by hand while the installed game keeps running with its own mods and save.
+
+```powershell
+pwsh scripts/Build.ps1
+pwsh scripts/Build.ps1 -Mod HamAuto
+pwsh scripts/qa/Play.ps1
+```
+
+It loads Elin Kit and every mod under `mods/` that has a built DLL in `scripts/out/`, and prints the list. In a worktree, a mod this checkout has not built is taken from the main checkout, so the window also holds the mods other branches are working on; the developer wants all of their mods on in a hand test. `-AlsoFrom <checkout>` names other checkouts to take from, and `-OnlyExtra -ExtraMod <Name>` loads only Elin Kit and the named mods. A mod without a built DLL is skipped with a warning. `-KeepLocal` lists installed local packages that stay on, by default `HamRainGuard`: two hand tests on a save in heavy rain ended in Unity's rain splash crash (`ParticleSystem.Emit` from `GameUpdater.Update100ms`) before that package was kept.
+
+It runs on a copy of the save, with only the mods of this repository unless `-AllMods` is given, and in a window even when the game is set to full screen. `-Setup <file>` runs a step file after the save loads, for example `zone|` to enter the base. The `stay` step then ends the script and keeps the window open. Close the window to end the session; the script detaches the links and removes the copies. Saving in that window writes to the copy only.
+
 ## Limits and screenshot review
 
 - Synthetic mouse messages reach IMGUI but do not move `Input.mousePosition`. Verify physical hover, tile hit testing, map drop targets, clicks through to game windows, and the transition between docks and the viewport in a live game. `act` supplies a tile directly.
 - Korean IME composition in search fields, other PCs and mod sets, and systems missing the icon font require separate checks.
 - Unity skips rendering and `OnGUI` in a hidden window. `UiShots.ps1` places its window off-screen without focus. `Verify.ps1` runs hidden and its captures can be black.
-- The isolated player loads other installed mods. Check the source of red error banners, including unrelated patch failures and rejected user-folder copies. Inspect glyphs, thumbnails, clipping, overlap, selection and hover colors, and popup placement.
+- The isolated player loads other installed mods unless `-OnlyRepoMods` is given. Check the source of red error banners, including unrelated patch failures and rejected user-folder copies. Inspect glyphs, thumbnails, clipping, overlap, selection and hover colors, and popup placement.
 - Compare the status bar with the text after `=>` in `ui.log`. The script returns a nonzero exit code on `ERROR` or `FAILED`. Report manual checks separately from automated results.
 
 ## Cleanup and known behavior

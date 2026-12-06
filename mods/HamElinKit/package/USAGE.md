@@ -1,6 +1,6 @@
 # Using Elin Kit
 
-Open **Esc → Elin Kit** while playing. The title and settings screens also have an **Elin Kit** button in the upper-right corner.
+Open **Esc → Ham → Elin Kit** while playing. **Ham** is a submenu that Ham mods share. The title and settings screens also have an **Elin Kit** button in the upper-right corner.
 
 **Change the shortcut.** In **Settings → Input**, scroll to **Menu → Elin Kit**, select the binding and press a key. Delete clears it and Esc cancels. **Data & diagnostics → Settings & mods → Change shortcut** opens the same setting from inside the editor.
 

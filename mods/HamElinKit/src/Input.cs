@@ -43,9 +43,11 @@ namespace ElinDevTools {
             PatchInput(typeof(ContentConfigInput),"OnInstantiate",null,nameof(AddInputSetting));
             foreach(string problem in patchProblems)Logger.LogWarning("입력 연결 실패  "+problem);
         }
+        // Elin Kit stands in the submenu the Ham mods share in the Esc menu: Ham > Elin Kit.
         static void AddSystemMenuEntry(string menuName,UIContextMenu __result) {
-            if(menuName=="ContextSystem" && __result && Instance)
-                __result.AddButton("Elin Kit",()=>Instance.SetVisible(true));
+            if(menuName!=HamShared.HamMenu.SystemMenu || !__result || !Instance)return;
+            try { HamShared.HamMenu.In(__result).AddButton("Elin Kit",()=>Instance.SetVisible(true)); }
+            catch(Exception ex) { Instance.Logger.LogWarning("System menu entry failed: "+ex.GetBaseException().Message); }
         }
         static void AddInputSetting(ContentConfigInput __instance) {
             var list=__instance.listMenu;

@@ -33,6 +33,7 @@ The user approved these. Keep them unless the user asks for a change.
 ## Game integration
 
 - Patch through `Plugin.Hook`, which records a failed patch in `Plugin.HookFailures` and lets the mod start. Wrap callbacks from the game in `Plugin.Guard`.
+- The mod's switches stand in the game's Esc menu under Ham > Smart Crafting (`Hooks.AfterCreateMenu`, with `shared/HamMenu`). A new setting the player should reach goes there, as the root `AGENTS.md` says.
 - The stamina forecast mirrors `StatsStamina.Mod` and `AI_UseCrafter`. Compare both after a game update.
 - The element id 961201 and the alias `ActSmartCraft` are stored in saves. Never change them.
 - The display title is Ham Smart Crafting. The folder, package id and assembly are `HamSmartAbilities` and the BepInPlugin GUID is `ham.elin.smartabilities`, because the user plans more abilities and may retitle the mod Ham Smart Abilities. The title (`name` in `mod.json`, `<title>` in `package.xml`, the BepInPlugin name and the preview image) can change at any time. The package id and the GUID are fixed once the Workshop item exists: Elin finds the item by the package id, and the GUID names the players' config file.

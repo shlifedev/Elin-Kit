@@ -1,15 +1,19 @@
 param([Parameter(Mandatory = $true)][string]$Script,
       [string]$SourceSlot, [string]$GameRoot, [string]$Dll, [string[]]$ExtraMod = @(),
-      [int]$Width = 1600, [int]$Height = 900, [int]$TimeoutSeconds = 420, [switch]$Keep)
+      [int]$Width = 1600, [int]$Height = 900, [int]$TimeoutSeconds = 420, [switch]$Keep,
+      [switch]$OnlyRepoMods, [string[]]$KeepMod = @('elin_language_korean'))
 # Captures the editor interface in an isolated player, one PNG per `shot|name` step.
 # -ExtraMod <Name> also loads the built DLL of another mod in mods/, driven with `call|Type|Method|argument` steps.
+# -OnlyRepoMods switches off every Workshop mod and every other local mod, so only Elin Kit and the -ExtraMod mods run.
+# -KeepMod lists Workshop package ids that stay on with -OnlyRepoMods (default: the Korean language mod).
 # Script is a step file (see scripts/qa/scenarios and scripts/docs/qa.md). The window is shown off-screen so it
 # renders without taking focus. The source save is copied, never opened in place.
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot/QaCommon.ps1"
 $game = Get-ElinRoot $GameRoot
 $source = Resolve-SaveSlot $SourceSlot
-$qa = New-QaPlayer $game $source $Dll 'ui' $ExtraMod
+$qa = New-QaPlayer $game $source $Dll 'ui' $ExtraMod $OnlyRepoMods.IsPresent
+if ($OnlyRepoMods) { Set-QaModFilter $game $qa.Player $KeepMod }
 Copy-Item -LiteralPath (Resolve-Path -LiteralPath $Script).Path -Destination "$($qa.Root)/script.txt"
 Add-QaFixture $game $qa.Player "$PSScriptRoot/UiFixture.cs" 'ElinLab.UiShots'
 $env:ELIN_LAB_UISHOTS = $qa.Root

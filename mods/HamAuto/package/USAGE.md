@@ -1,0 +1,115 @@
+# Ham Auto Explore & Work
+
+Ham Auto Explore & Work does the repetitive work for you: it explores a map, repeats an action on the same kind of target, works through an area you mark, and helps with farming. It uses the game's own actions, so skill checks, loot and experience are the same as when you do each step yourself.
+
+The mod always shows what it is about to do and what it is doing, in the places where the game shows its own hints. While you aim, a cue stands beside the pointer and the targets are marked on the map. While a job runs, one line stands on the game's progress gauge under the character, and it says why the job stopped. **Click the map, press a movement key or press Esc to stop any job.**
+
+## Keys
+
+| Key | What it does |
+|---|---|
+| **L** | Start or stop exploring |
+| **Shift+L** | Switch what exploring also does: nothing, gather, mine veins, or both |
+| **Ctrl+L** | Switch item pickup on or off |
+| **,** (comma) | Walk to the stairs down |
+| **.** (period) | Walk to the stairs up |
+| **Left Shift** + mine or harvest | Repeat on the same kind of target |
+| **Left Alt** + left-click | Mark an area |
+| **Esc** and then **Ham > Auto Explore & Work** | Open the settings menu |
+
+Every key above can be changed in the settings menu under **Keys**. Pick an entry and press the new key. The keys that start something take a combination too: hold Shift, Ctrl or Alt and press a key, such as **Shift+L**. The dialog has a button that clears the key and one that cancels; Esc cancels as well. A key answers only while exactly its modifiers are held, so **L** does nothing while Shift is down. The keys do nothing while you type or while a window is open.
+
+## Explore
+
+Press **L**. The character walks to the nearest place it has not seen and continues until the map is explored. On the way it does the following, each of which has a switch in the settings menu:
+
+- **Picks up items.** The game's own pickup filter applies, and items you dropped yourself are left alone. On your own land this collects what lies loose, which is a quick way to tidy up.
+- **Fights** hostile creatures in sight with the game's auto combat, then goes on. With fighting off, exploring stops when an enemy comes into view.
+- **Opens containers** on the floor, picks locks that are within the character's skill, and takes what the pickup rules allow. Containers that belong to someone are left alone.
+- **Disarms traps** the character has spotted. A failed attempt can set the trap off, as when you do it yourself.
+- **Uses shrines**, except the ones that ask you to choose something or that call a fight.
+- **Rests** when no enemy is near and health is below 50%.
+- **Eats** prepared food from the bag when hungry. Food you marked as important is never eaten.
+- **Gathers plants and mines veins** with the tool in hand. Both are off at first. Switch them with **Shift+L**.
+- **Goes down the stairs** when the floor is explored. This is off at first.
+
+Exploring stops when nothing is left, when health falls below 25%, when the character is overweight or starving, or when you stop it.
+
+Maps above ground are already known to the character, so there is nothing to uncover there. Exploring still picks up items and does the rest.
+
+**,** and **.** walk to stairs the character has already seen. The game takes the stairs on arrival, as after a click on them.
+
+## Repeat mining and harvesting
+
+1. Hold a tool, such as a pickaxe or an axe.
+2. Hold **Left Shift** and point at a wall or a plant. Beside the pointer the cue **Repeat · N targets** appears, and every target the repeat would take is marked on the map. If something you expected is not marked, the repeat does not take it.
+3. Start mining or harvesting as usual.
+
+When the action ends, the character walks to the nearest target of the same kind and continues. "The same kind" means the same wall made of the same material, or a plant of the same family: any grown tree after a grown tree, any flower after a flower. Young and grown plants are not mixed. A repeat that picks ripe crops takes only ripe ones. A repeat that fells trees also takes a tree that bears fruit: the fruit is picked first. Switch **Include similar targets** off in the settings menu to stay with one species, so that an oak continues only with oaks.
+
+The job reaches 30 tiles from the first target. **Repeat range** in the settings menu changes this, up to 100. Targets in places the character has not seen yet count too; switch **Include targets in places not seen yet** off to leave those.
+
+A target that fails, for example because a creature stands in the way, is set aside and tried once more before the job ends.
+
+## Mark an area
+
+1. Hold the tool or the item to use.
+2. Hold **Left Alt** and left-click the first corner.
+3. Move the pointer. The targets in the rectangle are highlighted, and the cue beside the pointer counts them. What you built or sowed is shown in red and counted as protected.
+4. Left-click to start. Right-click or Esc cancels.
+
+What happens depends on what you hold:
+
+| In hand | Work |
+|---|---|
+| Hoe | Plows every soil tile of the area |
+| Shovel | Digs up the floor of every tile |
+| Seeds | Sows one seed on every plowed tile that is free |
+| Floor, block, fertilizer or another item you place | Places one on every tile where the game allows it |
+| Any other tool, or nothing | Mines the walls the tool can mine and harvests the plants and rocks |
+
+Nothing happens before the second click, so you can see the shape first.
+
+Watering needs no area: the game's own watering can already waters every field of the map from one click.
+
+## Stop
+
+Click the map, press a movement key or press **Esc**. Repeating and area work also stop on their own when:
+
+- nothing is left,
+- stamina falls below 10% of its maximum,
+- the character is hurt and no enemy is in sight, for example by a trap or poison,
+- health falls below 25% during a fight,
+- the character is overweight,
+- you switch to another tool, the item in hand runs out, or you start another action,
+- three targets in a row fail, for example because no path leads to them.
+
+The line on the gauge shows the reason for a few seconds, and the game's message log keeps it.
+
+When a hostile creature that is after you or your allies comes into view, the character fights it with the game's auto combat and then goes back to the work. A creature that has not noticed you is left alone. Switch **Fight attackers, then continue** off to stop the work instead; the reason then names the enemy.
+
+## What it leaves alone
+
+- Walls and floors you built, and plants you sowed that are not ripe. An area shows them in red and skips them. A repeat that starts on a natural wall skips walls you built. Start a repeat on a built wall or a sown plant to work on those, or switch **Protect what I made** off.
+- A job never continues with a target that would be a crime.
+
+## Farming help
+
+- **Growth information.** Point at a plant to see its growth stage, about how many days remain until harvest, and whether it is watered.
+- **Examine a crop.** The game's examine key on a plant you sowed shows the seed it grew from.
+- **Fruit trees bear again.** A fruit tree on a field stays bare once it is picked. With this mod, fertilizer sets it one stage back so it grows fruit again. This changes a rule of the game and can be switched off.
+
+## Settings
+
+Press **Esc** and open **Ham > Auto Explore & Work**. The menu has every switch, the health and stamina limits and the keys. A **Key guide** at the top lists the current keys. **Ham** is a submenu that Ham mods share, so other Ham mods appear beside it.
+
+The same settings are in `BepInEx/config/ham.elin.auto.cfg`. Two are only there:
+
+| Setting | Meaning |
+|---|---|
+| `Explore` / `Ignore` | Item ids, item category ids and plant aliases that exploring never picks up or gathers, separated by commas. |
+| `Repeat` / `Trigger` | `Hold` repeats only while the hold key is down when you start. `Always` repeats every time. `Off` never repeats. The menu has this too. |
+
+## Other mods
+
+Ham Auto Explore & Work does the work of AutoExplore, AutoAct, Auto Continue Mining and AutoSow. Turn those off while you use it, or two mods will pick the next target at the same time and share the same keys.

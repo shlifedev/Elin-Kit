@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Meta>
+  <title>Ham Rain Guard</title>
+  <id>HamRainGuard</id>
+  <author>HolyHamster</author>
+  <version>0.23.362</version>
+  <loadPriority>100</loadPriority>
+  <tags>Utility</tags>
+  <description>Personal fix, not published. Keeps the rain splash effect far below its particle limit, so the game no longer crashes in ParticleSystem.Emit when it rains, especially with a speed-up (Time.timeScale above 1).</description>
+</Meta>

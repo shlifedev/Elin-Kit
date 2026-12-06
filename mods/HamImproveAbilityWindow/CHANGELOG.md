@@ -1,0 +1,28 @@
+# Changelog
+
+Player-facing changes to Ham Ability Window+, newest first, in one section per `<major>.<minor>` series. Add new entries to the top section. Each Steam Workshop release gets the next patch number, and the entries added since the previous release become its change note on the item's **Change Notes** tab. See [release notes](../../scripts/docs/release.md#release-notes) for the format.
+
+## 1.0
+
+### Settings
+- The game's Esc menu has **Ham > Ability Window+**: open the window from there, or change its key. The key can be a combination such as **Shift+K**.
+
+### Ability window
+- Press **K** to open a window in the middle of the screen with every spell and ability your character knows. Press **K** or **Esc** to close it.
+- Each ability is a card with a large icon, its name and its cost. The cost turns red when you lack the MP or SP, and a spell shows how many casts are left.
+- A slider sets the icon size, from small cards that fit many abilities to large ones.
+- The window stays quick with hundreds of abilities.
+- The selected ability shows its level, cost and remaining casts in large figures, with the game's own description below.
+- Use an ability with **Enter**, a double-click, a right-click or the **Use** button.
+- Tabs for the game's categories and your favorites, each with the number of abilities in it.
+- A list view with level, cost, remaining casts and source in columns you can sort.
+- Search by name.
+
+### Hot bar and favorites
+- Drag an ability out of the window onto a slot of the game, as you do from the game's own ability list: the hot bar at the bottom, your inventory, or a hot bar you added. The window fades while you drag and the game marks the slots that take it.
+- Press **1** to **9** to put the selected ability on that hot bar slot, and the same key again to take it off. Cards show the key of abilities that are on the bar.
+- Press **F** to mark a favorite. Favorites are shared with the game's ability list.
+
+### Abilities from mods
+- An ability added by a mod carries a colored tag with the mod's initials, and the window names the mod.
+- Mod abilities are grouped by mod, have their own **Mod** tab, and can be found by typing the mod's title.

@@ -60,6 +60,7 @@ To publish without a change, for example after a game update, use **Actions → 
 
 1. Create `mods/<Name>/` with `mod.json`, `src/`, `package/` and `CHANGELOG.md` headed `## <major>.<minor>`, matching `version` in `mod.json`. Give it its own BepInPlugin GUID, Harmony ID, `assembly`, package `<id>`, local data folder and translation key prefix. Use `BuildInfo.ModVersion` as the BepInPlugin version. Add `touchpoints.json` for its Harmony targets, an `AGENTS.md` with the rules of that mod, a `CLAUDE.md` that imports it, and a row in the mod table of the root `AGENTS.md`. `mods/HamSmartAbilities/` is a small example.
 2. Create the Workshop item once with Elin's **Publish** menu, as in the setup below, and record its numeric ID as `workshopItemId`. Until then the workflow skips the mod with a warning.
+3. Once the Workshop item exists, add a row to the mod table in `README.md` with its Workshop link and player guide.
 
 ### One-time setup
 

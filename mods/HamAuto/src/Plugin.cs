@@ -1,0 +1,151 @@
+using System;
+using System.Collections.Generic;
+using BepInEx;
+using BepInEx.Configuration;
+using HarmonyLib;
+using UnityEngine;
+
+namespace HamAuto {
+    // Entry point. Auto is the one scheduler: it runs at most one job (WorkJob, ExploreJob) and only
+    // that job gives the character its next act. Keys reads the hotkeys, Area lets the player mark
+    // tiles, Indicator tells the player what the mod is doing and Settings is the one place to change it.
+    [BepInPlugin(Id, "Ham Auto Explore & Work", BuildInfo.ModVersion)]
+    public sealed class Plugin : BaseUnityPlugin {
+        internal const string Id = "ham.elin.auto";
+        internal static Plugin Instance;
+        internal static readonly List<string> HookFailures = new List<string>();
+        internal ConfigEntry<RepeatTrigger> Trigger;
+        internal ConfigEntry<KeyCode> HoldKey, StopKey, AreaKey;
+        internal ConfigEntry<KeyboardShortcut> ExploreKey, ExploreModeKey, PickUpKey, StairsDownKey, StairsUpKey;
+        internal ConfigEntry<int> Range, StopStaminaPercent, AreaMaxSide, ExploreRestHpPercent, ExploreRestManaPercent, ExploreStopHpPercent;
+        internal ConfigEntry<bool> StopOnDanger, StopWhenOverweight, ProtectOwned, ShowStatus, SimilarTargets, FightBack, UnseenTargets;
+        internal ConfigEntry<bool> ExplorePickUp, ExploreAtHome, ExploreFight, ExploreChests, ExploreTraps, ExploreShrines, ExploreGather, ExploreMine, ExploreEat, ExploreDescend;
+        internal ConfigEntry<bool> GrowthInfo, ExamineCrop, RegrowFruitTrees;
+        internal ConfigEntry<string> ExploreIgnore;
+        Harmony harmony;
+        int faults;
+        bool lateHooks;
+
+        void Awake() {
+            Instance = this;
+            Trigger = Config.Bind("Repeat", "Trigger", RepeatTrigger.Hold, "When mining or harvesting continues on its own. Hold: only while the hold key is down when you start. Always: every time. Off: never.");
+            HoldKey = Config.Bind("Repeat", "HoldKey", KeyCode.LeftShift, "Hold this key while you start mining or harvesting to repeat it on the same kind of target.");
+            StopKey = Config.Bind("Repeat", "StopKey", KeyCode.None, "Extra key that stops the running job. A map click, a movement key and Esc always stop it.");
+            SimilarTargets = Config.Bind("Repeat", "SimilarTargets", true, "A repeat that starts on a plant continues with every plant of the same family: any tree after a tree, any flower after a flower. Off: only the same species.");
+            Range = Config.Bind("Repeat", "Range", 30, new ConfigDescription("How many tiles from the first target the job may reach.", new AcceptableValueRange<int>(1, 100)));
+            UnseenTargets = Config.Bind("Repeat", "UnseenTargets", true, "Repeating and area work also take targets on tiles the character has not seen yet. Off: only what the character has seen.");
+
+            AreaKey = Config.Bind("Area", "AreaKey", KeyCode.LeftAlt, "Hold this key and left-click a tile to start marking an area. Move the pointer and left-click again to work on every target in it with the held tool or item.");
+            AreaMaxSide = Config.Bind("Area", "MaxSide", 30, new ConfigDescription("The longest side of a marked area, in tiles.", new AcceptableValueRange<int>(2, 60)));
+
+            // These are a key alone or with Shift, Ctrl and Alt, written as "L + LeftShift". A key
+            // answers only while exactly its modifiers are held.
+            ExploreKey = Config.Bind("Explore", "Key", new KeyboardShortcut(KeyCode.L), "Starts and stops exploring.");
+            ExploreModeKey = Config.Bind("Explore", "ModeKey", new KeyboardShortcut(KeyCode.L, KeyCode.LeftShift), "Switches what exploring also does: nothing, gathering, vein mining, or both.");
+            PickUpKey = Config.Bind("Explore", "PickUpKey", new KeyboardShortcut(KeyCode.L, KeyCode.LeftControl), "Switches item pickup while exploring on or off.");
+            StairsDownKey = Config.Bind("Explore", "StairsDownKey", new KeyboardShortcut(KeyCode.Comma), "Walk to the stairs down that the character has seen.");
+            StairsUpKey = Config.Bind("Explore", "StairsUpKey", new KeyboardShortcut(KeyCode.Period), "Walk to the stairs up that the character has seen.");
+            ExplorePickUp = Config.Bind("Explore", "PickUp", true, "Pick up items on the way. The game's own pickup filter applies, and items you dropped yourself are left alone.");
+            ExploreAtHome = Config.Bind("Explore", "PickUpAtHome", true, "Also pick up loose items on your own land.");
+            ExploreFight = Config.Bind("Explore", "Fight", true, "Fight hostile creatures in sight with the game's auto combat. Off: stop exploring when one comes into view.");
+            ExploreChests = Config.Bind("Explore", "OpenContainers", true, "Open containers on the floor, pick locks within the character's skill, and take what the pickup rules allow.");
+            ExploreTraps = Config.Bind("Explore", "DisarmTraps", true, "Try to disarm traps the character has spotted.");
+            ExploreShrines = Config.Bind("Explore", "UseShrines", true, "Use shrines, except those that ask for a choice or call a fight.");
+            ExploreGather = Config.Bind("Explore", "Gather", false, "Harvest plants, trees and rocks on the way with the tool in hand.");
+            ExploreMine = Config.Bind("Explore", "MineVeins", false, "Mine ore, gem and crystal veins on the way with the tool in hand.");
+            ExploreEat = Config.Bind("Explore", "Eat", true, "Eat prepared food from the bag when hungry. Food marked as important is never eaten.");
+            ExploreDescend = Config.Bind("Explore", "Descend", false, "When a floor is explored, take the stairs down and continue there.");
+            ExploreRestHpPercent = Config.Bind("Explore", "RestHpPercent", 50, new ConfigDescription("Rest when no enemy is near and health is below this share of its maximum. 0 turns it off.", new AcceptableValueRange<int>(0, 100)));
+            ExploreRestManaPercent = Config.Bind("Explore", "RestManaPercent", 0, new ConfigDescription("Rest when no enemy is near and mana is below this share of its maximum. 0 turns it off.", new AcceptableValueRange<int>(0, 100)));
+            ExploreStopHpPercent = Config.Bind("Explore", "StopHpPercent", 25, new ConfigDescription("Stop exploring when health falls below this share of its maximum. 0 turns it off.", new AcceptableValueRange<int>(0, 90)));
+            ExploreIgnore = Config.Bind("Explore", "Ignore", "", "Item ids, item category ids and plant aliases that exploring never picks up or gathers, separated by commas.");
+
+            StopStaminaPercent = Config.Bind("Safety", "StopStaminaPercent", 10, new ConfigDescription("Stop before the next target when stamina is below this share of its maximum. 0 turns the check off.", new AcceptableValueRange<int>(0, 90)));
+            FightBack = Config.Bind("Safety", "FightBack", true, "When a hostile creature that is after the party comes into view during repeating or area work, fight it with the game's auto combat and then go on with the work. The work stops instead when health is below Explore / StopHpPercent.");
+            StopOnDanger = Config.Bind("Safety", "StopOnDanger", true, "Stop repeating or area work when the character is hurt or a hostile creature that is after the party comes into view. With FightBack on this applies only to damage without an enemy in sight and to an enemy the character cannot reach.");
+            StopWhenOverweight = Config.Bind("Safety", "StopWhenOverweight", true, "Stop before the next target when the character is overweight.");
+            ProtectOwned = Config.Bind("Safety", "ProtectOwned", true, "Leave alone what you made: walls and floors you built and plants you sowed that are not ripe. A repeat that starts on one of those works on them.");
+
+            GrowthInfo = Config.Bind("Farming", "GrowthInfo", true, "Show the growth stage of a plant and the days to its harvest when the pointer is on it.");
+            ExamineCrop = Config.Bind("Farming", "ExamineCrop", true, "The game's examine key on a sown plant shows the seed it grew from.");
+            RegrowFruitTrees = Config.Bind("Farming", "FertilizerRegrowsFruit", true, "Fertilizer on a fruit tree that was picked on a field lets it bear fruit again. This changes a rule of the game.");
+
+            ShowStatus = Config.Bind("General", "ShowStatus", true, "Show what the mod is doing: a cue beside the pointer while a repeat or an area is being aimed, with the targets marked on the map, and a line on the game's progress gauge while a job runs and when it stops.");
+            // The first builds had a key for the settings menu. Its line would stay in the config
+            // file as an unknown entry, and Elin Kit keeps its own key off every key it finds in
+            // other mods' config files. Binding the entry and removing it drops the line.
+            try {
+                var oldKey = new ConfigDefinition("General", "SettingsKey");
+                Config.Bind(oldKey, KeyCode.None);
+                Config.Remove(oldKey);
+                Config.Save();
+            } catch (System.Exception e) {
+                Logger.LogWarning("Old settings key not removed: " + e.Message);
+            }
+            harmony = new Harmony(Id);
+            Hook(typeof(AM_Adv), "SetPressedAction", typeof(Area), prefix: "BlockClick");
+            Hook(typeof(TraitFertilizer), "OnSimulateHour", typeof(Farming), prefix: "Regrow");
+            Hook(typeof(UIContextMenuManager), "Create", typeof(Settings), postfix: "SystemMenu");
+            Logger.LogInfo("READY  version=" + BuildInfo.ModVersion + "  built-for=" + BuildInfo.GameVersionText + "  failed-hooks=" + HookFailures.Count);
+        }
+
+        // Hooks on types whose static fields need a loaded world. Patching a method runs the static
+        // initializer of its type, and ObjInfo's fails for good when no world exists yet. A failed
+        // initializer breaks the game's own pointer handling, so this waits for a started game.
+        internal void HookLate() {
+            if (lateHooks) return;
+            lateHooks = true;
+            Hook(typeof(ObjInfo), "get_InspectName", typeof(Farming), postfix: "GrowthText");
+            Logger.LogInfo("LATE HOOKS  failed-hooks=" + HookFailures.Count);
+        }
+
+        internal static void Guard(string what, Action action) {
+            try { action(); }
+            catch (Exception e) { Warn(what + " failed: " + e); }
+        }
+
+        internal static void Warn(string text) { if (Instance) Instance.Logger.LogWarning(text); }
+        internal static void Note(string text) { if (Instance) Instance.Logger.LogInfo(text); }
+        internal static bool Hooked(string name) { return !HookFailures.Contains(name); }
+
+        // Patches one game method with static methods of `patches`. A failed patch is recorded and the
+        // mod keeps running. Names used here are listed in touchpoints.json.
+        internal void Hook(Type type, string method, Type patches, string prefix = null, string postfix = null, Type[] args = null) {
+            string name = type.Name + "." + method;
+            try {
+                var target = AccessTools.Method(type, method, args);
+                if (target == null) throw new MissingMethodException(name);
+                harmony.Patch(target,
+                    prefix == null ? null : new HarmonyMethod(patches, prefix),
+                    postfix == null ? null : new HarmonyMethod(patches, postfix));
+            } catch (Exception e) {
+                HookFailures.Add(name);
+                Logger.LogWarning("Hook failed: " + name + "  " + e.Message);
+            }
+        }
+
+        void Update() {
+            if (faults >= 5) return;
+            try {
+                HamShared.HamKeyDialog.Tick();
+                Auto.Tick();
+                Indicator.Tick();
+            } catch (Exception e) {
+                // A broken frame must not leave the character working unattended.
+                faults++;
+                Auto.Abort();
+                Logger.LogWarning("Update failed (" + faults + "/5): " + e);
+                if (faults >= 5) Logger.LogWarning("Ham Auto Explore & Work is switched off until the game restarts.");
+            }
+        }
+
+        void LateUpdate() {
+            if (faults >= 5) return;
+            try { Indicator.Place(); }
+            catch (Exception e) {
+                faults++;
+                Logger.LogWarning("Status line failed (" + faults + "/5): " + e);
+            }
+        }
+    }
+}

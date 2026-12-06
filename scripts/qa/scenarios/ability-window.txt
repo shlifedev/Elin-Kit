@@ -1,0 +1,171 @@
+# Ham Ability Window+. Run with:
+#   UiShots.ps1 -Script scripts/qa/scenarios/ability-window.txt -ExtraMod HamImproveAbilityWindow,HamSmartAbilities
+# Ham Smart Crafting supplies a mod ability (ActSmartCraft) for the source tag. Needs a save with an owned base.
+# Keys go through the window's own handlers (toggle, press, back): the isolated player receives posted
+# key messages only while its window has focus, so physical keys are a live-game check.
+load
+wait|120
+zone|
+# Zone entry messages cover the left of the screen for a few seconds.
+wait|600
+call|HamImproveAbilityWindow.Automation|Run|prefabs
+call|HamImproveAbilityWindow.Automation|Run|expect-origin|ActSmartCraft|Ham Smart Crafting
+call|HamImproveAbilityWindow.Automation|Run|expect-origin|SpHealLight|Elin
+call|HamImproveAbilityWindow.Automation|Run|expect-origin|ActMelee|Elin
+call|HamImproveAbilityWindow.Automation|Run|origins
+# Teach the save copy more spells and abilities, so the shots show a full window.
+call|HamImproveAbilityWindow.Automation|Run|grant|9
+call|HamImproveAbilityWindow.Automation|Run|belt
+# The toggle key opens the window.
+call|HamImproveAbilityWindow.Automation|Run|toggle
+wait|40
+call|HamImproveAbilityWindow.Automation|Run|expect-open
+call|HamImproveAbilityWindow.Automation|Run|state
+call|HamImproveAbilityWindow.Automation|Run|dump|window|7
+# The icon size slider: the default, the smallest and the largest cards.
+call|HamImproveAbilityWindow.Automation|Run|icon|60
+wait|10
+shot|01-grid-all
+call|HamImproveAbilityWindow.Automation|Run|icon|36
+wait|10
+shot|01b-icons-small
+call|HamImproveAbilityWindow.Automation|Run|icon|96
+wait|10
+shot|01c-icons-large
+call|HamImproveAbilityWindow.Automation|Run|icon|60
+call|HamImproveAbilityWindow.Automation|Run|expect|icon=60
+# Arrow keys move the selection; PageDown changes the category.
+call|HamImproveAbilityWindow.Automation|Run|press|RightArrow
+call|HamImproveAbilityWindow.Automation|Run|press|DownArrow
+call|HamImproveAbilityWindow.Automation|Run|press|PageDown
+call|HamImproveAbilityWindow.Automation|Run|expect|tab=attack
+call|HamImproveAbilityWindow.Automation|Run|press|PageUp
+call|HamImproveAbilityWindow.Automation|Run|expect|tab=all
+# The mod tab and the source of a mod ability.
+call|HamImproveAbilityWindow.Automation|Run|tab|mod
+call|HamImproveAbilityWindow.Automation|Run|select|ActSmartCraft
+call|HamImproveAbilityWindow.Automation|Run|expect|Ham Smart Crafting
+wait|20
+shot|02-mod-tab
+# The list view, sorted by cost.
+call|HamImproveAbilityWindow.Automation|Run|tab|all
+call|HamImproveAbilityWindow.Automation|Run|view|list
+wait|20
+call|HamImproveAbilityWindow.Automation|Run|dump|list|7
+shot|03-list
+call|HamImproveAbilityWindow.Automation|Run|sort|cost
+wait|20
+shot|04-list-by-cost
+call|HamImproveAbilityWindow.Automation|Run|view|grid
+# Hotbar: a number key puts the selected ability on the slot, the same key takes it off.
+call|HamImproveAbilityWindow.Automation|Run|select|ActSmartCraft
+call|HamImproveAbilityWindow.Automation|Run|press|Alpha8
+call|HamImproveAbilityWindow.Automation|Run|expect-slot|ActSmartCraft|8
+call|HamImproveAbilityWindow.Automation|Run|belt
+wait|20
+shot|05-on-slot-8
+call|HamImproveAbilityWindow.Automation|Run|press|Alpha8
+call|HamImproveAbilityWindow.Automation|Run|expect-slot|ActSmartCraft|none
+# A slot that holds a tool is left alone (slot 1 holds an axe in the fixture save).
+call|HamImproveAbilityWindow.Automation|Run|slot|1
+call|HamImproveAbilityWindow.Automation|Run|expect-slot|ActSmartCraft|none
+call|HamImproveAbilityWindow.Automation|Run|slot|8
+call|HamImproveAbilityWindow.Automation|Run|expect-slot|ActSmartCraft|8
+# Drag and drop: an ability dragged out of the window lands on the game's slot it is released on.
+# While it is dragged the window fades, the game marks the slots that take it and brings the
+# player's own hot bars to the front.
+call|HamImproveAbilityWindow.Automation|Run|bars
+call|HamImproveAbilityWindow.Automation|Run|drag|ActSmartCraft
+wait|20
+call|HamImproveAbilityWindow.Automation|Run|expect|drag=ActSmartCraft
+call|HamImproveAbilityWindow.Automation|Run|layers
+shot|05b-dragging
+call|HamImproveAbilityWindow.Automation|Run|drop|7
+wait|20
+call|HamImproveAbilityWindow.Automation|Run|expect|drag=-
+call|HamImproveAbilityWindow.Automation|Run|expect-belt|7|ActSmartCraft
+call|HamImproveAbilityWindow.Automation|Run|layers
+shot|05c-dropped
+# A slot that holds a tool refuses it, and a release on nothing gives the drag up.
+call|HamImproveAbilityWindow.Automation|Run|drag|ActSmartCraft
+call|HamImproveAbilityWindow.Automation|Run|drop|1
+call|HamImproveAbilityWindow.Automation|Run|expect-belt|1|axe
+call|HamImproveAbilityWindow.Automation|Run|drag|ActSmartCraft
+call|HamImproveAbilityWindow.Automation|Run|drop|
+call|HamImproveAbilityWindow.Automation|Run|expect|drag=-
+# A hot bar the player added takes it through the game's own registration (the fixture save has one).
+call|HamImproveAbilityWindow.Automation|Run|drag|ActSmartCraft
+call|HamImproveAbilityWindow.Automation|Run|drop|bar
+wait|20
+call|HamImproveAbilityWindow.Automation|Run|expect-bar|ActSmartCraft
+call|HamImproveAbilityWindow.Automation|Run|expect|drag=-
+call|HamImproveAbilityWindow.Automation|Run|layers
+# Closing the window in the middle of a drag leaves nothing picked up.
+call|HamImproveAbilityWindow.Automation|Run|drag|ActSmartCraft
+call|HamImproveAbilityWindow.Automation|Run|close
+call|HamImproveAbilityWindow.Automation|Run|picked
+call|HamImproveAbilityWindow.Automation|Run|open
+call|HamImproveAbilityWindow.Automation|Run|select|ActSmartCraft
+# Favorites with F.
+call|HamImproveAbilityWindow.Automation|Run|press|F
+call|HamImproveAbilityWindow.Automation|Run|tab|favAbility
+call|HamImproveAbilityWindow.Automation|Run|expect|selected=ActSmartCraft
+wait|20
+shot|06-favorites
+call|HamImproveAbilityWindow.Automation|Run|fav
+call|HamImproveAbilityWindow.Automation|Run|tab|all
+# Search by mod title.
+call|HamImproveAbilityWindow.Automation|Run|search|Smart
+call|HamImproveAbilityWindow.Automation|Run|expect|shown=1/
+call|HamImproveAbilityWindow.Automation|Run|expect|selected=ActSmartCraft
+wait|20
+shot|07-search
+call|HamImproveAbilityWindow.Automation|Run|search|
+# Esc closes; the toggle key opens again and closes.
+call|HamImproveAbilityWindow.Automation|Run|back
+call|HamImproveAbilityWindow.Automation|Run|expect-closed
+call|HamImproveAbilityWindow.Automation|Run|toggle
+call|HamImproveAbilityWindow.Automation|Run|expect-open
+call|HamImproveAbilityWindow.Automation|Run|toggle
+call|HamImproveAbilityWindow.Automation|Run|expect-closed
+# Enter uses a self-target ability: the window closes and Smart Craft opens its crafting window.
+call|HamImproveAbilityWindow.Automation|Run|open
+call|HamImproveAbilityWindow.Automation|Run|select|ActSmartCraft
+call|HamImproveAbilityWindow.Automation|Run|press|Return
+wait|2
+call|HamImproveAbilityWindow.Automation|Run|layers
+wait|40
+call|HamImproveAbilityWindow.Automation|Run|expect-closed
+# close-layer closes the game's UI root when no window is open, so check first.
+call|HamImproveAbilityWindow.Automation|Run|expect-layer|LayerCraft
+shot|08-used
+# The window does not open over another window.
+call|HamImproveAbilityWindow.Automation|Run|layers
+call|HamImproveAbilityWindow.Automation|Run|toggle
+call|HamImproveAbilityWindow.Automation|Run|layers
+call|HamImproveAbilityWindow.Automation|Run|expect-closed
+close-layer
+wait|20
+# A right-click on a card uses the ability too.
+call|HamImproveAbilityWindow.Automation|Run|open
+call|HamImproveAbilityWindow.Automation|Run|right|ActSmartCraft
+wait|40
+call|HamImproveAbilityWindow.Automation|Run|expect-closed
+call|HamImproveAbilityWindow.Automation|Run|expect-layer|LayerCraft
+close-layer
+wait|20
+# English labels.
+language|EN
+wait|60
+call|HamImproveAbilityWindow.Automation|Run|open
+wait|30
+call|HamImproveAbilityWindow.Automation|Run|select|ActSmartCraft
+call|HamImproveAbilityWindow.Automation|Run|expect|Ham Smart Crafting
+wait|20
+shot|09-english
+call|HamImproveAbilityWindow.Automation|Run|view|list
+wait|20
+shot|10-english-list
+# A right-click on the paper closes the window when the game's option says so; either way it ends closed.
+call|HamImproveAbilityWindow.Automation|Run|right|
+call|HamImproveAbilityWindow.Automation|Run|close

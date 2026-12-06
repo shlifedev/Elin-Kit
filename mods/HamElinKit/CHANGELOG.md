@@ -4,6 +4,9 @@ Player-facing changes to Elin Kit, newest first, in one section per `<major>.<mi
 
 ## 2.1
 
+### Esc menu
+- Elin Kit moved into **Ham**, a submenu of the Esc menu that Ham mods share: **Esc → Ham → Elin Kit**.
+
 ### Cheats
 - Cheats are grouped by category under **Workspace → Cheats** in the Tools tree. Click Cheats to see every category, or one category to see only that one.
 - **Medals**: collect the hidden medals of the current map, or of every zone you have visited. A list shows the zones that still hide medals, with a button to travel there.

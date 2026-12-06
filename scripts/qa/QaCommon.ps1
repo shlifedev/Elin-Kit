@@ -31,8 +31,33 @@ function Enter-QaLock {
     $script:QaLock = $mutex
 }
 
+# Lets other QA runs start while a hand-test player stays open (scripts/qa/Play.ps1).
+function Exit-QaLock {
+    if (!$script:QaLock) { return }
+    try { $script:QaLock.ReleaseMutex() } catch { }
+    $script:QaLock = $null
+}
+
+# Switches off every Workshop mod in the isolated player except the package ids in $Keep.
+# The copy reads its own loadorder.txt (path,0|1,id per line). The installed game's file is only read by the game itself.
+function Set-QaModFilter([string]$Game, [string]$Player, [string[]]$Keep = @()) {
+    $workshop = Join-Path $Game '../../workshop/content/2135150'
+    $lines = @()
+    if (Test-Path -LiteralPath $workshop) {
+        foreach ($dir in Get-ChildItem -LiteralPath (Resolve-Path -LiteralPath $workshop).Path -Directory) {
+            $id = ''
+            $meta = Join-Path $dir.FullName 'package.xml'
+            if (Test-Path -LiteralPath $meta) { try { $id = ([string]([xml](Get-Content -Raw -LiteralPath $meta)).Meta.id).Trim() } catch { } }
+            $on = if ($id -and $id -in $Keep) { 1 } else { 0 }
+            $lines += "$($dir.FullName),$on,$id"
+        }
+    }
+    Set-Content -LiteralPath "$Player/loadorder.txt" -Value $lines -Encoding utf8
+}
+
 # Builds the disposable player folder and returns its paths.
-function New-QaPlayer([string]$Game, [string]$Source, [string]$Dll, [string]$Prefix, [string[]]$ExtraMods = @()) {
+# -OnlyRepoMods leaves out local packages that are neither built into the game nor under test.
+function New-QaPlayer([string]$Game, [string]$Source, [string]$Dll, [string]$Prefix, [string[]]$ExtraMods = @(), [bool]$OnlyRepoMods = $false) {
     Enter-QaLock
     $repo = Get-RepoRoot
     if (!$Dll) {
@@ -58,7 +83,8 @@ function New-QaPlayer([string]$Game, [string]$Source, [string]$Dll, [string]$Pre
     # Other mods of this repository under test: their freshly built DLL and package.xml are copied in.
     $extras = @($ExtraMods | Where-Object { $_ } | ForEach-Object { Get-ModConfig $_ })
     $replaced = @('ElinDevTools') + @($extras | ForEach-Object PackageFolder)
-    Get-ChildItem -LiteralPath "$Game/Package" -Directory | Where-Object Name -notin $replaced | ForEach-Object {
+    $builtin = '_Elona', '_Lang_Chinese', '_ModdingKit', 'Mod_Slot'
+    Get-ChildItem -LiteralPath "$Game/Package" -Directory | Where-Object { $_.Name -notin $replaced -and (!$OnlyRepoMods -or $_.Name -in $builtin) } | ForEach-Object {
         New-Item -ItemType Junction -Path "$player/Package/$($_.Name)" -Target $_.FullName | Out-Null
     }
     foreach ($extra in $extras) {

@@ -4,6 +4,7 @@
     { "assembly": "Elin", "type": "LayerCraft", "member": "RefreshProduct", "kind": "method", "unique": true, "usedIn": "src/SmartCraftParts.cs Hooks.AfterRefreshProduct", "why": "Add the station line, stamina forecast and ingredient jump to the product panel" },
     { "assembly": "Elin", "type": "LayerCraft", "member": "OnClickCraft", "kind": "method", "unique": true, "usedIn": "src/SmartCraftParts.cs Hooks.BeforeCraft", "why": "Refuse unreachable stations and confirm a batch that could kill the character" },
     { "assembly": "Elin", "type": "LayerCraft", "member": "OnKill", "kind": "method", "unique": true, "usedIn": "src/SmartCraftParts.cs Hooks.BeforeKill", "why": "Skip the game's cleanup when the window closes without a selected recipe" },
-    { "assembly": "Elin", "type": "LayerDragGrid", "member": "RepeatAI", "kind": "property", "usedIn": "src/SmartCraftParts.cs Hooks.AfterRepeatAI (get_RepeatAI)", "why": "Stop repeated processing before stamina drops below zero" }
+    { "assembly": "Elin", "type": "LayerDragGrid", "member": "RepeatAI", "kind": "property", "usedIn": "src/SmartCraftParts.cs Hooks.AfterRepeatAI (get_RepeatAI)", "why": "Stop repeated processing before stamina drops below zero" },
+    { "assembly": "Plugins.UI", "type": "UIContextMenuManager", "member": "Create", "kind": "method", "unique": true, "params": ["menuName"], "usedIn": "src/SmartCraftParts.cs Hooks.AfterCreateMenu", "why": "Put the mod's switches in the game's Esc menu under Ham > Smart Crafting" }
   ]
 }

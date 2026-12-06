@@ -6,6 +6,9 @@ This repository holds HolyHamster's mods for Elin, one folder per mod. These ins
 |---|---|---|---|
 | Elin Kit | `mods/HamElinKit/` | Multilingual in-game editor. Players edit items, characters and terrain, and experiment on copies of their saves. Its package folder is `ElinDevTools`. | `mods/HamElinKit/AGENTS.md` |
 | Ham Smart Crafting | `mods/HamSmartAbilities/` | The Smart Craft ability: one crafting window for every station on the map, with stamina warnings. | `mods/HamSmartAbilities/AGENTS.md` |
+| Ham Ability Window+ | `mods/HamImproveAbilityWindow/` | A window (K) to look up, use and assign the character's abilities, which names the mod behind each mod ability. | `mods/HamImproveAbilityWindow/AGENTS.md` |
+| Ham Rain Guard | `mods/HamRainGuard/` | Personal fix, not published: keeps rain splash particles below Unity's limit so the game does not crash when it rains. | `mods/HamRainGuard/AGENTS.md` |
+| Ham Auto Explore & Work | `mods/HamAuto/` | Automation in one mod: exploring, repeating an act on the same kind of target, area work that protects what the player built, and farming help, with a status line, stop rules and one settings menu. | `mods/HamAuto/AGENTS.md` |
 
 | Document | Contents |
 |---|---|
@@ -26,13 +29,16 @@ mods/<Mod>/          One folder per mod, shipped as its own Workshop item
   package/           Package metadata, preview.jpg, player guide and license
   CHANGELOG.md       Player-facing changes for this mod
   touchpoints.json   Harmony targets and reflected names for this mod
-shared/              Source folders compiled into the mods that list them in mod.json (create when needed)
+shared/              Source folders compiled into the mods that list them in mod.json
+  HamMenu/           The Ham submenu of the game's Esc menu, where every mod puts its settings, and the hotkey dialog
 scripts/             Shared build, installation, packaging, QA and developer docs
 dist/                Generated Workshop content, one folder per mod (ignored by Git)
 work/                Local scratch files (ignored by Git)
 ```
 
 All mods live in this repository. Add a new mod as `mods/<Name>/` with the same layout; see "Add a mod" in `scripts/docs/release.md`. Give each mod its own BepInPlugin GUID, Harmony ID, assembly name, package ID, local data folder and translation key prefix. Share code between mods by compiling the same source files into each DLL through `shared/` and the `shared` list in `mod.json`, never by shipping a common DLL. The build, install, API check and packaging scripts take `-Mod <Name>` and default to `HamElinKit`. The QA harness under `scripts/qa/` drives Elin Kit and can load another mod beside it with `-ExtraMod <Name>`.
+
+Every mod puts its settings and menu entries in one place: the game's Esc menu under **Ham > \<mod\>**, so the player finds them together and they can be merged later. The user asked for this. Use `shared/HamMenu`: `HamMenu.In` finds or makes the `Ham` submenu in a postfix on `UIContextMenuManager.Create`, `HamMenu.Child` makes the mod's own submenu, and `HamMenu.CloseAll` closes the whole menu before an entry opens a dialog or a window. Do not give a settings menu a key of its own. A hotkey that the player can change is a `KeyboardShortcut` config entry, read with `HamKeys.Down` and changed with `HamKeyDialog`, which takes a key alone or with Shift, Ctrl and Alt and has a button to clear the key and one to cancel. The shared classes are compiled into each DLL, so each mod has its own copy of their static state. `scripts/qa/scenarios/ham-menu.txt` checks the submenu with every mod loaded.
 
 Keep rules that apply to one mod in that mod's `AGENTS.md` and rules that apply to every mod in this file. When you add a mod, add its row to the table above and give it an `AGENTS.md` and a `CLAUDE.md` that imports it.
 
@@ -51,6 +57,8 @@ pwsh scripts/CompatCheck.ps1        # Build every mod and check it against the i
 pwsh scripts/qa/Verify.ps1          # Elin Kit command and save isolation tests; expect PASS
 pwsh scripts/qa/UiShots.ps1 -Script scripts/qa/scenarios/update-smoke.txt -Keep
 pwsh scripts/qa/UiShots.ps1 -Script <file> -ExtraMod <Name>   # Load another built mod in the isolated player
+pwsh scripts/qa/UiShots.ps1 -Script <file> -ExtraMod <Name> -OnlyRepoMods   # The same with every Workshop mod switched off
+pwsh scripts/qa/Play.ps1            # Open the isolated player in a window with every built mod of the repository, to try a build by hand
 pwsh scripts/Build.ps1 -Install     # Build and install in the game's Package/ElinDevTools
 pwsh scripts/Pack.ps1               # Build dist/ElinDevTools/ and a ZIP in scripts/out/
 pwsh scripts/Build.ps1 -Mod <Name>  # Any script above except QA, for another mod in mods/
