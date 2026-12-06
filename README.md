@@ -20,3 +20,4 @@ To install, copy `ElinDevTools` into the game's `Package/` folder. Open **Esc â†
 | Mod | What it does | Guide |
 |---|---|---|
 | Ham Smart Crafting | Adds the Smart Craft ability: one crafting window for every station on the map, with stamina warnings. | [Player guide](mods/HamSmartAbilities/package/USAGE.md) |
+| Ham Auto (in development) | Explores, repeats your action on the same kind of target, works through an area you mark and helps with farming. It shows what it is doing and stops when you act or when it gets risky. | [Player guide](mods/HamAuto/package/USAGE.md) |

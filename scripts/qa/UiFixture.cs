@@ -108,6 +108,8 @@ public sealed class UiFixture : BaseUnityPlugin {
             string step=script[line++];var p=step.Split('|');
             switch(p[0]) {
                 case "wait": waitUntil=Time.frameCount+int.Parse(p[1]);break;
+                // stay ends the script and leaves the player open for hand testing (scripts/qa/Play.ps1).
+                case "stay": Report("STAY");enabled=false;return;
                 case "load": Game.Load("fixture",false);loading=true;waitUntil=Time.frameCount+30;break;
                 case "language": EClass.core.SetLang(p[1]);break;
                 case "reload-kit-prefs": {

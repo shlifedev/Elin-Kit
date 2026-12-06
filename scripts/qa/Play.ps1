@@ -1,0 +1,100 @@
+param([string]$SourceSlot, [string]$GameRoot, [string]$Dll, [string[]]$ExtraMod = @(), [string]$Setup,
+      [int]$Width = 1600, [int]$Height = 900, [switch]$AllMods, [string[]]$KeepMod = @('elin_language_korean'), [switch]$Keep,
+      [switch]$OnlyExtra, [string[]]$AlsoFrom, [string[]]$KeepLocal = @('HamRainGuard'))
+# Opens an isolated player in a normal window for hand testing: a second Elin beside the installed one,
+# on a copy of the save, with Elin Kit and every mod of this repository that has a built DLL.
+# A mod this checkout has not built is taken from the main checkout when this is a worktree, so the
+# window also holds the mods other branches are working on. -AlsoFrom names other checkouts to take
+# from instead, and -OnlyExtra loads nothing but Elin Kit and the -ExtraMod mods of this checkout.
+# Every Workshop mod and every other local mod is off unless -AllMods is given; -KeepMod lists the
+# Workshop package ids that stay on (default: the Korean language mod), and -KeepLocal the installed
+# local packages that stay on. The default keeps HamRainGuard: without it the game crashes in
+# Unity's particle code when rain splashes pile up after a hitch, which ends a hand test at random.
+# -Setup is a step file that runs after the save loads, such as zone or call steps. The window then
+# stays open until you close it. Nothing is written to the installed game or to the original save.
+$ErrorActionPreference = 'Stop'
+. "$PSScriptRoot/QaCommon.ps1"
+$game = Get-ElinRoot $GameRoot
+$source = Resolve-SaveSlot $SourceSlot
+$repo = (Resolve-Path -LiteralPath (Get-RepoRoot)).Path
+$local = @($ExtraMod | Where-Object { $_ })
+$foreign = @()
+if (!$OnlyExtra) {
+    $checkouts = @($repo)
+    if ($AlsoFrom) { $checkouts += @($AlsoFrom | ForEach-Object { (Resolve-Path -LiteralPath $_).Path }) }
+    else {
+        $main = (& git -C $repo worktree list --porcelain 2>$null | Where-Object { $_ -like 'worktree *' } | Select-Object -First 1) -replace '^worktree ', ''
+        if ($main -and (Test-Path -LiteralPath $main)) {
+            $main = (Resolve-Path -LiteralPath $main).Path
+            if ($main -ne $repo) { $checkouts += $main }
+        }
+    }
+    # Elin Kit is always loaded, from -Dll or this checkout.
+    $taken = @{ HamElinKit = $true }
+    foreach ($name in $local) { $taken[$name] = $true }
+    $unbuilt = @{}
+    foreach ($checkout in $checkouts) {
+        $folder = Join-Path $checkout 'mods'
+        if (!(Test-Path -LiteralPath $folder)) { continue }
+        foreach ($dir in Get-ChildItem -LiteralPath $folder -Directory) {
+            $meta = Join-Path $dir.FullName 'mod.json'
+            if ($taken[$dir.Name] -or !(Test-Path -LiteralPath $meta)) { continue }
+            $config = Get-Content -LiteralPath $meta -Raw | ConvertFrom-Json
+            $built = Join-Path $checkout "scripts/out/$($config.assembly).dll"
+            if (!(Test-Path -LiteralPath $built)) { $unbuilt[$dir.Name] = $true; continue }
+            $taken[$dir.Name] = $true
+            $unbuilt.Remove($dir.Name)
+            if ($checkout -eq $repo) { $local += $dir.Name }
+            else {
+                $foreign += [pscustomobject]@{ Name = $dir.Name; From = $checkout; Dll = $built; Folder = [string]$config.packageFolder
+                    Package = Join-Path $dir.FullName 'package/package.xml' }
+            }
+        }
+    }
+    foreach ($name in $unbuilt.Keys) { Write-Warning "$name has no built DLL and is not loaded. Run: pwsh scripts/Build.ps1 -Mod $name" }
+}
+$qa = New-QaPlayer $game $source $Dll 'play' $local (!$AllMods)
+foreach ($mod in $foreign) {
+    $target = "$($qa.Player)/Package/$($mod.Folder)"
+    # With -AllMods the installed copy of the mod is linked here. Drop the link, never write through it.
+    $existing = Get-Item -LiteralPath $target -Force -ErrorAction SilentlyContinue
+    if ($existing -and $existing.LinkType -eq 'Junction') { [IO.Directory]::Delete($target, $false) }
+    New-Item -ItemType Directory -Force $target | Out-Null
+    Copy-Item -LiteralPath $mod.Dll, $mod.Package -Destination $target
+}
+$kept = @()
+foreach ($name in $KeepLocal) {
+    $installed = Join-Path $game "Package/$name"
+    $target = "$($qa.Player)/Package/$name"
+    if (!(Test-Path -LiteralPath $installed) -or (Test-Path -LiteralPath $target)) { continue }
+    New-Item -ItemType Junction -Path $target -Target $installed | Out-Null
+    $kept += $name
+}
+if ($kept) { Write-Output "Installed mods  $($kept -join ', ')" }
+Write-Output ("Mods            Elin Kit" + $(if ($local) { ', ' + ($local -join ', ') }) + $(if ($foreign) { ', ' + (($foreign | ForEach-Object { "$($_.Name) (from $($_.From))" }) -join ', ') }))
+if (!$AllMods) { Set-QaModFilter $game $qa.Player $KeepMod }
+# The copied settings may ask for full screen, which would cover the installed game. Use a window of the requested size.
+$settings = "$($qa.Root)/Save/config.txt"
+if (Test-Path -LiteralPath $settings) {
+    $text = [IO.File]::ReadAllText($settings)
+    $text = $text -replace '"fullScreen":\s*true', '"fullScreen": false' -replace '"w":\s*\d+', "`"w`": $Width" -replace '"h":\s*\d+', "`"h`": $Height"
+    [IO.File]::WriteAllText($settings, $text)
+}
+$steps = @('load', 'wait|60')
+if ($Setup) { $steps += @(Get-Content -LiteralPath (Resolve-Path -LiteralPath $Setup).Path | Where-Object { $_.Trim() -and $_ -notmatch '^\s*(#|load\s*$)' }) }
+Set-Content -LiteralPath "$($qa.Root)/script.txt" -Value ($steps + 'stay') -Encoding utf8
+Add-QaFixture $game $qa.Player "$PSScriptRoot/UiFixture.cs" 'ElinLab.UiShots'
+$env:ELIN_LAB_UISHOTS = $qa.Root
+$env:SteamAppId = '2135150'
+$env:SteamGameId = '2135150'
+$proc = Start-Process -FilePath "$($qa.Player)/ElinLabPlayer.exe" -WorkingDirectory $qa.Player -PassThru -ArgumentList "-screen-fullscreen 0 -screen-width $Width -screen-height $Height -logFile `"$($qa.Root)/player.log`""
+# The step scripts of other checkouts may run while this window is open.
+Exit-QaLock
+Write-Output "Play directory  $($qa.Root)"
+Write-Output "Save copy       $($qa.Root)\Save\fixture  (from $source)"
+Write-Output 'Close the game window to end the session.'
+$proc.WaitForExit()
+Remove-QaLinks $qa.Player
+$env:ELIN_LAB_UISHOTS = $null
+if (!$Keep) { Clear-QaRun $qa.Root }
+Write-Output "Ended. Logs: $($qa.Root)"

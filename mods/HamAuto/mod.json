@@ -1,0 +1,11 @@
+{
+  "name": "Ham Auto",
+  "version": "0.1",
+  "assembly": "HamAuto",
+  "namespace": "HamAuto",
+  "resourcePrefix": "HamAuto",
+  "packageFolder": "HamAuto",
+  "packageFiles": ["package.xml", "USAGE.md"],
+  "workshopItemId": "",
+  "shared": []
+}
